@@ -374,6 +374,11 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    function trackId(tr) {
+      return tr.t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
     function render() {
       var html = [];
       for (var s = 0; s < sections.length; s++) {
@@ -459,7 +464,7 @@
       }
     }
 
-    function playTrack(index, scroll) {
+    function playTrack(index, scroll, autoplay) {
       if (index < 0 || index >= tracks.length) return;
       if (current >= 0) rowEls[current].className = rowEls[current].className.replace(" playing", "");
       current = index;
@@ -468,13 +473,17 @@
       row.className += " playing";
 
       audio.src = BASE + encodeURIComponent(tr.f);
-      safePlay();
+      if (autoplay !== false) safePlay();
 
       document.title = tr.e + " " + tr.t + " - Los Topes";
       nowTitle.textContent = tr.e + " " + tr.t;
       progress.className = "progress show";
       progressFill.style.webkitTransform = progressFill.style.transform = "scaleX(0)";
       updateMediaSession(tr);
+      if (autoplay === false) setPlaybackState("paused");
+      var url = new URL(window.location.href);
+      url.searchParams.set("tema", trackId(tr));
+      window.history.replaceState(null, "", url.href);
       if (scroll) scrollToRow(row);
     }
 
@@ -559,7 +568,7 @@
 
     if ("mediaSession" in navigator) {
       var handlers = {
-        play: safePlay,
+        play: function () { if (current < 0) playTrack(0, true); else safePlay(); },
         pause: function () { audio.pause(); },
         previoustrack: playPrev,
         nexttrack: playNext,
@@ -573,6 +582,14 @@
       };
       for (var action in handlers) {
         try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (e) {}
+      }
+    }
+
+    var sharedTrack = new URL(window.location.href).searchParams.get("tema");
+    for (var i = 0; i < tracks.length; i++) {
+      if (trackId(tracks[i]) === sharedTrack) {
+        playTrack(i, true, false);
+        break;
       }
     }
   })();
