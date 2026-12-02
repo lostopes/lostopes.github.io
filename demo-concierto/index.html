@@ -23,8 +23,6 @@
       background: #fff;
       -webkit-text-size-adjust: 100%;
       overscroll-behavior-y: none; /* evita "tirar para recargar", que cortaría la música */
-      scroll-snap-type: y mandatory;
-      scroll-padding-bottom: 12px;
     }
 
     /* Toques: sin zoom por doble toque, sin selección de texto ni menús al mantener apretado */
@@ -244,14 +242,6 @@
     .track:hover { background: #e3f0fa; }
     .track.playing { background: #74ACDF; }
     .track.text-only { cursor: default; background: none; padding-top: 6px; padding-bottom: 6px; opacity: 0.7; }
-    .act, .track { scroll-snap-align: start; }
-    .track.clipped { clip-path: inset(50%); pointer-events: none; }
-    .track.more-above { box-shadow: 0 -5px 0 -1px #d7e9f9, 0 -10px 0 -3px #edf5fc; }
-    .track.more-below { box-shadow: 0 5px 0 -1px #d7e9f9, 0 10px 0 -3px #edf5fc; }
-    .track.more-above.more-below {
-      box-shadow: 0 -5px 0 -1px #d7e9f9, 0 -10px 0 -3px #edf5fc,
-                  0 5px 0 -1px #d7e9f9, 0 10px 0 -3px #edf5fc;
-    }
 
     .track-number {
       width: 30px;
@@ -354,7 +344,7 @@
       .container {
         display: flex;
         flex-direction: column;
-        height: calc(100vh - var(--header-height));
+        height: calc((100vh - var(--header-height)) * 0.92);
         max-width: 1600px;
         padding-top: 0;
         padding-bottom: 12px;
@@ -487,7 +477,6 @@
     var BASE = "../mp3/setlist/";
     var tracks = [];
     var rowEls = [];
-    var listRows;
     var current = -1;
     var scrubbing = false;
 
@@ -544,7 +533,6 @@
         html.push('</div>');
       }
       list.innerHTML = html.join("");
-      listRows = list.querySelectorAll(".track");
       var details = list.querySelectorAll(".track-title, .track-meta");
       for (var d = 0; d < details.length; d++) details[d].title = details[d].textContent;
       var nodes = list.getElementsByTagName("div");
@@ -558,29 +546,6 @@
     function fitHeader() {
       document.body.style.paddingTop = header.offsetHeight + "px";
       document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
-      document.documentElement.style.scrollPaddingTop = (header.offsetHeight + 12) + "px";
-      updateListEdges();
-    }
-
-    function updateListEdges() {
-      var top = header.offsetHeight + 12;
-      var bottom = window.innerHeight - 12;
-      var first = -1;
-      var last = -1;
-      for (var i = 0; i < listRows.length; i++) {
-        var row = listRows[i];
-        var r = row.getBoundingClientRect();
-        var visible = r.top >= top - 1 && r.bottom <= bottom + 1;
-        row.classList.toggle("clipped", !visible && r.bottom > top - 12 && r.top < bottom + 12);
-        if (visible) {
-          if (first < 0) first = i;
-          last = i;
-        }
-      }
-      for (var i = 0; i < listRows.length; i++) {
-        listRows[i].classList.toggle("more-above", first > 0 && i === first);
-        listRows[i].classList.toggle("more-below", last >= 0 && last < listRows.length - 1 && i === last);
-      }
     }
 
     function safePlay() {
@@ -709,7 +674,6 @@
     fitHeader();
     window.addEventListener("resize", fitHeader);
     window.addEventListener("load", fitHeader); // por si la fuente cambia la altura
-    window.addEventListener("scroll", updateListEdges, { passive: true });
 
     list.addEventListener("click", function (e) {
       var row = rowFromEvent(e);
