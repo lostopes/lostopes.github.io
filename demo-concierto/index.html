@@ -63,54 +63,47 @@
     .header-content {
       max-width: 440px;
       margin: 0 auto;
-      padding: 10px 16px 8px;
+      padding: 12px 16px 6px;
       text-align: center;
     }
 
     .logo {
       font-family: 'ringFont', Georgia, serif;
-      font-size: 1.35rem;
+      font-size: 1.8rem;
       line-height: 1.15;
       color: #fff;
     }
 
     .subtitle {
       font-family: 'ringFont', Georgia, serif;
-      font-size: 0.72rem;
+      font-size: 0.85rem;
       margin-top: 2px;
     }
     .subtitle b { display: block; font-weight: normal; letter-spacing: 0.06em; }
 
     /* Tema actual: grande y legible de un vistazo */
-    .now-title, .now-meta {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
     .now-title {
-      margin-top: 8px;
-      font-size: 1.2rem;
+      margin-top: 10px;
+      font-size: 1.35rem;
       font-weight: 700;
       line-height: 1.3;
       height: 1.3em;
-    }
-    .now-meta {
-      font-size: 0.9rem;
-      line-height: 1.3;
-      height: 1.3em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .controls {
       display: flex;
       justify-content: center;
       align-items: center;
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
     .control-btn {
-      width: 64px;
-      height: 64px;
-      margin: 0 10px;
+      width: 72px;
+      height: 72px;
+      margin: 0 12px;
       border-radius: 50%;
       background: #fff;
       display: flex;
@@ -118,10 +111,10 @@
       justify-content: center;
     }
     .control-btn:active { background: #e3f0fa; }
-    .control-btn svg { width: 30px; height: 30px; fill: #13304d; display: block; }
+    .control-btn svg { width: 34px; height: 34px; fill: #13304d; display: block; }
 
-    .play-pause-btn { width: 84px; height: 84px; }
-    .play-pause-btn svg { width: 44px; height: 44px; }
+    .play-pause-btn { width: 96px; height: 96px; }
+    .play-pause-btn svg { width: 50px; height: 50px; }
     .icon-pause { display: none !important; }
     .is-playing .icon-play { display: none !important; }
     .is-playing .icon-pause { display: block !important; }
@@ -129,7 +122,7 @@
     /* Progreso: siempre ocupa lugar para que el header no cambie de alto */
     .progress {
       max-width: 360px;
-      margin: 10px auto 0;
+      margin: 6px auto 0;
       visibility: hidden;
     }
     .progress.show { visibility: visible; }
@@ -156,28 +149,20 @@
       transform: scaleX(0);
     }
 
-    .time-display {
-      display: flex;
-      justify-content: space-between;
-      margin-top: -4px;
-      font-size: 0.9rem;
-      font-variant-numeric: tabular-nums;
-    }
-
     /* ---------- Lista ---------- */
     .container {
       max-width: 440px;
       margin: 0 auto;
-      padding: 4px 16px 32px;
+      padding: 4px 16px 40px;
     }
 
     .act {
       font-family: 'ringFont', Georgia, serif;
-      font-size: 1rem;
+      font-size: 1.25rem;
       font-weight: normal;
       color: #3d82bf;
       text-align: center;
-      margin: 22px 0 10px;
+      margin: 30px 0 12px;
       display: flex;
       align-items: center;
     }
@@ -188,50 +173,42 @@
       height: 1px;
       background: #74ACDF;
     }
-    .act:before { margin-right: 10px; }
-    .act:after { margin-left: 10px; }
+    .act:before { margin-right: 12px; }
+    .act:after { margin-left: 12px; }
     .act-note {
       display: block;
-      font-size: 0.72rem;
+      font-size: 0.85rem;
       text-align: center;
       opacity: 0.7;
-      margin: -6px 0 10px;
+      margin: -6px 0 12px;
     }
 
     .track {
       position: relative;
       display: flex;
       align-items: center;
-      margin-bottom: 8px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #fff;
-      border: 2px solid #cfe3f4;
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #f0f7fd;
       cursor: pointer;
       overflow: hidden;
     }
-    .track:hover { border-color: #74ACDF; }
-    .track.playing { background: #74ACDF; border-color: #74ACDF; }
-    .track.extra { border-style: dashed; }
-    .track.text-only { cursor: default; border-style: dashed; opacity: 0.7; }
-    .track.text-only:hover { border-color: #cfe3f4; }
+    .track:hover { background: #e3f0fa; }
+    .track.playing { background: #74ACDF; }
+    .track.text-only { cursor: default; background: none; padding-top: 6px; padding-bottom: 6px; opacity: 0.7; }
 
     .track-number {
-      width: 28px;
-      height: 28px;
-      margin-right: 12px;
-      border-radius: 50%;
-      background: #e3f0fa;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
+      width: 30px;
+      margin-right: 10px;
+      font-size: 1rem;
       font-weight: 600;
+      color: #3d82bf;
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
     .playing .track-number {
-      background: #fff;
+      color: #fff;
       -webkit-animation: pulse 2s infinite;
       animation: pulse 2s infinite;
     }
@@ -243,52 +220,34 @@
       text-align: left;
     }
     .track-title {
-      font-size: 0.92rem;
+      font-size: 1.15rem;
       font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .track-meta {
-      font-size: 0.74rem;
+      font-size: 0.9rem;
       line-height: 1.3;
       opacity: 0.75;
       margin-top: 2px;
     }
     .track-note {
-      font-size: 0.72rem;
+      font-size: 0.85rem;
       font-style: italic;
       opacity: 0.85;
       margin-top: 1px;
     }
 
-    .badge-new {
-      display: inline-block;
-      vertical-align: 2px;
-      margin-left: 4px;
-      padding: 1px 6px;
-      border-radius: 8px;
-      background: #74ACDF;
-      color: #fff;
-      font-size: 0.6rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .playing .badge-new { background: #fff; color: #13304d; }
-
     .key {
       flex-shrink: 0;
       margin-left: 10px;
-      padding: 3px 7px;
-      border-radius: 6px;
-      border: 1px solid #74ACDF;
-      font-size: 0.72rem;
+      font-size: 0.9rem;
       font-weight: 600;
+      opacity: 0.6;
       white-space: nowrap;
     }
-    .playing .key { background: #fff; border-color: #fff; }
 
     .sparkle {
       position: absolute;
@@ -303,10 +262,10 @@
     @keyframes sparkle { to { opacity: 0; transform: translateY(-14px) scale(1.4); } }
 
     @media (max-width: 380px) {
-      .logo { font-size: 1.25rem; }
-      .track { padding: 9px 10px; }
-      .track-number { width: 24px; height: 24px; margin-right: 10px; font-size: 0.7rem; }
-      .track-title { font-size: 0.86rem; }
+      .logo { font-size: 1.6rem; }
+      .track { padding: 12px; }
+      .track-number { width: 24px; margin-right: 8px; }
+      .track-title { font-size: 1.05rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -320,7 +279,6 @@
       <div class="logo">Los Topes</div>
       <div class="subtitle"><b>Show Regreso</b>Nada ha cambiado en nuestro parque</div>
       <div class="now-title" id="nowTitle">Tocá ▶ o un tema</div>
-      <div class="now-meta" id="nowMeta"></div>
       <div class="controls">
         <button type="button" class="control-btn" id="prevBtn" aria-label="Anterior">
           <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
@@ -337,10 +295,6 @@
         <div class="progress-bar" id="progressBar">
           <div class="progress-track"></div>
           <div class="progress-fill" id="progressFill"></div>
-        </div>
-        <div class="time-display">
-          <span id="currentTime">0:00</span>
-          <span id="duration">0:00</span>
         </div>
       </div>
     </div>
@@ -395,7 +349,7 @@
       { name: "Final", tracks: [
         { n: 26, t: "Campestre", a: "Los Topes", y: "2003", k: "Am", e: "🌾", note: "Instrumental + despedida", f: "26-Final campestre-Los Topes-2003.mp3" }
       ]},
-      { name: "Extras", note: "Grabaciones que no están en la lista del show", extra: true, tracks: [
+      { name: "Extras", note: "Grabaciones que no están en la lista del show", tracks: [
         { t: "Un beso y una flor", a: "Nino Bravo", y: "1972", k: "E", e: "💐", f: "9-Un Beso Y Una Flor-Nino Bravo-1972.mp3" },
         { t: "Paraná", a: "Los Topes", y: "2019", k: "A", e: "🏞️", nuevo: true, f: "5-Paraná-Los Topes-2019.mp3" }
       ]}
@@ -410,21 +364,11 @@
     var header = $("header");
     var list = $("trackList");
     var nowTitle = $("nowTitle");
-    var nowMeta = $("nowMeta");
     var playPauseBtn = $("playPauseBtn");
     var progress = $("progress");
     var progressBar = $("progressBar");
     var progressFill = $("progressFill");
-    var currentTimeEl = $("currentTime");
-    var durationEl = $("duration");
     var audio = $("globalAudio");
-
-    function pad2(x) { return x < 10 ? "0" + x : "" + x; }
-
-    function formatTime(s) {
-      if (!isFinite(s) || s < 0) return "0:00";
-      return Math.floor(s / 60) + ":" + pad2(Math.floor(s % 60));
-    }
 
     function esc(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -441,7 +385,7 @@
           if (!tr.f) { // tema de la lista sin grabación: solo texto, no se reproduce
             html.push(
               '<div class="track text-only">' +
-                '<div class="track-number">' + (tr.n ? pad2(tr.n) : '·') + '</div>' +
+                '<div class="track-number">' + (tr.n || '·') + '</div>' +
                 '<div class="track-info"><div class="track-title">' + esc(tr.t) + '</div></div>' +
               '</div>'
             );
@@ -450,12 +394,12 @@
           var i = tracks.length;
           tracks.push(tr);
           html.push(
-            '<div class="track' + (sec.extra ? ' extra' : '') + '" data-i="' + i + '" role="button" tabindex="0">' +
-              '<div class="track-number">' + (tr.n ? pad2(tr.n) : '·') + '</div>' +
+            '<div class="track" data-i="' + i + '" role="button" tabindex="0">' +
+              '<div class="track-number">' + (tr.n || '·') + '</div>' +
               '<div class="track-info">' +
-                '<div class="track-title">' + esc(tr.t) + ' ' + tr.e +
-                  (tr.nuevo ? '<span class="badge-new">nuevo</span>' : '') + '</div>' +
-                '<div class="track-meta">' + esc(tr.a) + ' · ' + esc(tr.y) + '</div>' +
+                '<div class="track-title">' + esc(tr.t) + ' ' + tr.e + '</div>' +
+                '<div class="track-meta">' + (tr.a !== "Los Topes" ? esc(tr.a) + ' · ' : '') + esc(tr.y) +
+                  (tr.nuevo ? ' · nuevo' : '') + '</div>' +
                 (tr.note ? '<div class="track-note">' + esc(tr.note) + '</div>' : '') +
               '</div>' +
               (tr.k ? '<span class="key" title="Acorde inicial → segunda parte">' + esc(tr.k) + '</span>' : '') +
@@ -528,11 +472,8 @@
 
       document.title = tr.e + " " + tr.t + " - Los Topes";
       nowTitle.textContent = tr.e + " " + tr.t;
-      nowMeta.textContent = tr.a + " · " + tr.y;
       progress.className = "progress show";
       progressFill.style.webkitTransform = progressFill.style.transform = "scaleX(0)";
-      currentTimeEl.textContent = "0:00";
-      durationEl.textContent = "0:00";
       updateMediaSession(tr);
       if (scroll) scrollToRow(row);
     }
@@ -601,16 +542,12 @@
     audio.addEventListener("error", function () {
       if (current >= 0 && audio.getAttribute("src")) nowTitle.textContent = "⚠️ No se pudo cargar " + tracks[current].t;
     });
-    audio.addEventListener("loadedmetadata", function () { durationEl.textContent = formatTime(audio.duration); updatePosition(); });
+    audio.addEventListener("loadedmetadata", updatePosition);
 
-    var lastSecond = -1;
     audio.addEventListener("timeupdate", function () {
       if (!audio.duration) return;
-      var t = audio.currentTime;
-      var scale = "scaleX(" + Math.min(t / audio.duration, 1) + ")";
+      var scale = "scaleX(" + Math.min(audio.currentTime / audio.duration, 1) + ")";
       progressFill.style.webkitTransform = progressFill.style.transform = scale;
-      var sec = Math.floor(t);
-      if (sec !== lastSecond) { lastSecond = sec; currentTimeEl.textContent = formatTime(t); }
     });
 
     progressBar.addEventListener("click", function (e) {
