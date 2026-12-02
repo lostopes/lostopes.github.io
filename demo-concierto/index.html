@@ -87,7 +87,7 @@
     .now-title {
       position: absolute;
       z-index: 1;
-      top: calc(50% - 8px);
+      top: 50%;
       left: 38px;
       right: 38px;
       transform: translateY(-50%);
@@ -138,10 +138,12 @@
       position: absolute;
       z-index: 1;
       right: 12px;
-      bottom: 10px;
+      top: 50%;
+      transform: translateY(-50%);
       pointer-events: none;
-      font-size: 0.75rem;
-      line-height: 1.1;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.3;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 1px 2px #fff;
     }
@@ -238,13 +240,12 @@
       background: #f0f7fd;
       cursor: pointer;
       overflow: hidden;
-      transition: opacity 80ms, box-shadow 80ms, visibility 0s;
     }
     .track:hover { background: #e3f0fa; }
     .track.playing { background: #74ACDF; }
     .track.text-only { cursor: default; background: none; padding-top: 6px; padding-bottom: 6px; opacity: 0.7; }
     .act, .track { scroll-snap-align: start; }
-    .track.clipped { visibility: hidden; opacity: 0; transition-delay: 0s, 0s, 80ms; }
+    .track.clipped { clip-path: inset(50%); pointer-events: none; }
     .track.more-above { box-shadow: 0 -5px 0 -1px #d7e9f9, 0 -10px 0 -3px #edf5fc; }
     .track.more-below { box-shadow: 0 5px 0 -1px #d7e9f9, 0 10px 0 -3px #edf5fc; }
     .track.more-above.more-below {
@@ -287,12 +288,6 @@
       opacity: 0.75;
       margin-top: 2px;
     }
-    .track-note {
-      font-size: 0.85rem;
-      font-style: italic;
-      opacity: 0.85;
-      margin-top: 1px;
-    }
 
     .key {
       flex-shrink: 0;
@@ -323,9 +318,9 @@
     }
 
     @media (max-width: 999px) {
+      .now-title { right: 120px; }
       .track { margin: 18px 0; }
       .track-meta { margin-top: 0; }
-      .track-note { display: none; }
     }
 
     @media (max-height: 500px) {
@@ -370,25 +365,29 @@
       .act-tracks {
         flex: 1 0 auto;
         display: grid;
+        align-items: start;
         grid-auto-flow: column;
         grid-auto-columns: minmax(0, 180px);
         justify-content: center;
         gap: 12px;
         margin-bottom: 2px;
       }
+      .act-tracks:last-child { flex-grow: 0; }
       .track {
         display: grid;
         grid-template-columns: 15px minmax(0, 1fr) auto;
         align-items: center;
         gap: 2px 4px;
-        margin-bottom: 0;
+        margin: 6px 0;
         padding: 5px 7px;
       }
       .track.text-only { padding: 5px 7px; }
       .track-info { display: contents; }
       .track-number { grid-column: 1; grid-row: 1; width: auto; margin: 0; font-size: clamp(0.7rem, 1.4vh, 0.85rem); }
       .track-title { grid-column: 2 / -1; grid-row: 1; min-width: 0; white-space: nowrap; font-size: clamp(0.85rem, 1.8vh, 1rem); }
-      .track-meta, .track-note {
+      .track-meta {
+        grid-column: 1 / 3;
+        grid-row: 2;
         min-width: 0;
         margin-top: 0;
         overflow: hidden;
@@ -397,14 +396,11 @@
         font-size: clamp(0.68rem, 1.4vh, 0.8rem);
         line-height: 1.2;
       }
-      .track-meta { grid-column: 1 / 3; grid-row: 2; }
-      .track-note { grid-column: 1 / -1; grid-row: 3; }
       .key { grid-column: 3; grid-row: 2; margin: 0; font-size: clamp(0.7rem, 1.4vh, 0.85rem); }
     }
 
     @media (prefers-reduced-motion: reduce) {
       * { -webkit-animation: none !important; animation: none !important; }
-      .track { transition: none; }
     }
   </style>
 </head>
@@ -492,7 +488,6 @@
     var tracks = [];
     var rowEls = [];
     var listRows;
-    var scrollFrame = 0;
     var current = -1;
     var scrubbing = false;
 
@@ -541,7 +536,6 @@
                 '<div class="track-title">' + esc(tr.t) + ' ' + tr.e + '</div>' +
                 '<div class="track-meta">' + (tr.a !== "Los Topes" ? esc(tr.a) + ' · ' : '') + esc(tr.y) +
                   (tr.nuevo ? ' · nuevo' : '') + '</div>' +
-                (tr.note ? '<div class="track-note">' + esc(tr.note) + '</div>' : '') +
               '</div>' +
               (tr.k ? '<span class="key" title="Acorde inicial → segunda parte">' + esc(tr.k) + '</span>' : '') +
             '</div>'
@@ -551,7 +545,7 @@
       }
       list.innerHTML = html.join("");
       listRows = list.querySelectorAll(".track");
-      var details = list.querySelectorAll(".track-title, .track-meta, .track-note");
+      var details = list.querySelectorAll(".track-title, .track-meta");
       for (var d = 0; d < details.length; d++) details[d].title = details[d].textContent;
       var nodes = list.getElementsByTagName("div");
       for (var n = 0; n < nodes.length; n++) {
@@ -587,14 +581,6 @@
         listRows[i].classList.toggle("more-above", first > 0 && i === first);
         listRows[i].classList.toggle("more-below", last >= 0 && last < listRows.length - 1 && i === last);
       }
-    }
-
-    function onScroll() {
-      if (scrollFrame) return;
-      scrollFrame = requestAnimationFrame(function () {
-        scrollFrame = 0;
-        updateListEdges();
-      });
     }
 
     function safePlay() {
@@ -723,7 +709,7 @@
     fitHeader();
     window.addEventListener("resize", fitHeader);
     window.addEventListener("load", fitHeader); // por si la fuente cambia la altura
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", updateListEdges, { passive: true });
 
     list.addEventListener("click", function (e) {
       var row = rowFromEvent(e);
