@@ -422,7 +422,7 @@
 
   <main class="container" id="trackList"></main>
 
-  <audio id="globalAudio" preload="none"></audio>
+  <audio id="globalAudio" preload="metadata"></audio>
 
   <script>
   (function () {
@@ -481,15 +481,14 @@
     var listRows;
     var scrollFrame = 0;
     var current = -1;
+    var scrubbing = false;
 
     var $ = function (id) { return document.getElementById(id); };
     var header = $("header");
     var list = $("trackList");
     var nowTitle = $("nowTitle");
     var playPauseBtn = $("playPauseBtn");
-    var progress = $("progress");
     var progressBar = $("progressBar");
-    var progressFill = $("progressFill");
     var audio = $("globalAudio");
 
     function esc(s) {
@@ -589,6 +588,25 @@
       if (p && typeof p.then === "function") p.then(null, function () {});
     }
 
+    function formatTime(seconds) {
+      return Math.floor(seconds / 60) + ":" + ("0" + Math.floor(seconds % 60)).slice(-2);
+    }
+
+    function updateProgress() {
+      var ready = isFinite(audio.duration) && audio.duration > 0;
+      progressBar.disabled = !ready;
+      if (!scrubbing) progressBar.value = ready ? Math.min(audio.currentTime / audio.duration, 1) * 1000 : 0;
+      progressBar.style.setProperty("--position", (progressBar.value / 10) + "%");
+      progressBar.setAttribute("aria-valuetext", ready
+        ? formatTime(progressBar.value / 1000 * audio.duration) + " de " + formatTime(audio.duration)
+        : "Sin canción cargada");
+    }
+
+    function endSeek() {
+      scrubbing = false;
+      updateProgress();
+    }
+
     function updateMediaSession(tr) {
       if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
       try {
@@ -636,8 +654,11 @@
 
       document.title = tr.e + " " + tr.t + " - Los Topes";
       nowTitle.textContent = tr.e + " " + tr.t;
-      progress.className = "progress show";
-      progressFill.style.webkitTransform = progressFill.style.transform = "scaleX(0)";
+      scrubbing = false;
+      progressBar.value = 0;
+      progressBar.disabled = true;
+      progressBar.style.setProperty("--position", "0%");
+      progressBar.setAttribute("aria-valuetext", "Cargando canción");
       updateMediaSession(tr);
       if (autoplay === false) setPlaybackState("paused");
       var url = new URL(window.location.href);
@@ -712,19 +733,19 @@
       if (current >= 0 && audio.getAttribute("src")) nowTitle.textContent = "⚠️ No se pudo cargar " + tracks[current].t;
     });
     audio.addEventListener("loadedmetadata", updatePosition);
+    audio.addEventListener("loadedmetadata", updateProgress);
 
-    audio.addEventListener("timeupdate", function () {
-      if (!audio.duration) return;
-      var scale = "scaleX(" + Math.min(audio.currentTime / audio.duration, 1) + ")";
-      progressFill.style.webkitTransform = progressFill.style.transform = scale;
-    });
+    audio.addEventListener("timeupdate", updateProgress);
 
-    progressBar.addEventListener("click", function (e) {
-      if (!audio.duration) return;
-      var r = progressBar.getBoundingClientRect();
-      var pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      audio.currentTime = pct * audio.duration;
+    progressBar.addEventListener("input", function () {
+      if (!isFinite(audio.duration) || audio.duration <= 0) return;
+      scrubbing = true;
+      audio.currentTime = progressBar.value / 1000 * audio.duration;
+      updateProgress();
     });
+    progressBar.addEventListener("change", endSeek);
+    progressBar.addEventListener("blur", endSeek);
+    progressBar.addEventListener("pointercancel", endSeek);
 
     if ("mediaSession" in navigator) {
       var handlers = {
