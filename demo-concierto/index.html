@@ -157,6 +157,7 @@
       margin: 0 auto;
       padding: 4px 16px 40px;
     }
+    .act-tracks { display: contents; }
 
     .act {
       font-family: 'ringFont', Georgia, serif;
@@ -195,12 +196,13 @@
       background: #f0f7fd;
       cursor: pointer;
       overflow: hidden;
+      transition: opacity 80ms, box-shadow 80ms, visibility 0s;
     }
     .track:hover { background: #e3f0fa; }
     .track.playing { background: #74ACDF; }
     .track.text-only { cursor: default; background: none; padding-top: 6px; padding-bottom: 6px; opacity: 0.7; }
     .act, .track { scroll-snap-align: start; }
-    .track.clipped { visibility: hidden; }
+    .track.clipped { visibility: hidden; opacity: 0; transition-delay: 0s, 0s, 80ms; }
     .track.more-above { box-shadow: 0 -5px 0 -1px #d7e9f9, 0 -10px 0 -3px #edf5fc; }
     .track.more-below { box-shadow: 0 5px 0 -1px #d7e9f9, 0 10px 0 -3px #edf5fc; }
     .track.more-above.more-below {
@@ -287,8 +289,39 @@
       .play-pause-btn { width: 64px; height: 64px; }
     }
 
+    @media (min-width: 1000px) {
+      .container { max-width: 1600px; }
+      .act-tracks {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 180px);
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .track {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 0;
+        padding: 12px;
+        background: linear-gradient(#fff, #e7f2fb);
+        border: 1px solid #cbdfee;
+        border-top-color: #fff;
+        border-bottom: 3px solid #bdd6e9;
+      }
+      .track:hover { background: linear-gradient(#fff, #d8ebf9); }
+      .track.playing { background: linear-gradient(#b4daf5, #74ACDF); border-bottom-color: #3d82bf; }
+      .track.text-only { padding: 12px; background: linear-gradient(#fff, #f0f7fd); border-style: dashed; }
+      .track-number { width: auto; margin-right: 0; font-size: 0.85rem; }
+      .track-title { white-space: normal; overflow-wrap: anywhere; font-size: 1rem; }
+      .track-meta, .track-note { font-size: 0.8rem; }
+      .key { align-self: flex-end; margin-left: 0; margin-top: auto; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       * { -webkit-animation: none !important; animation: none !important; }
+      .track { transition: none; }
     }
   </style>
 </head>
@@ -378,7 +411,7 @@
     var tracks = [];
     var rowEls = [];
     var listRows;
-    var scrollTimer;
+    var scrollFrame = 0;
     var current = -1;
 
     var $ = function (id) { return document.getElementById(id); };
@@ -406,6 +439,7 @@
         var sec = sections[s];
         html.push('<h2 class="act">' + esc(sec.name) + '</h2>');
         if (sec.note) html.push('<span class="act-note">' + esc(sec.note) + '</span>');
+        html.push('<div class="act-tracks">');
         for (var j = 0; j < sec.tracks.length; j++) {
           var tr = sec.tracks[j];
           if (!tr.f) { // tema de la lista sin grabación: solo texto, no se reproduce
@@ -432,6 +466,7 @@
             '</div>'
           );
         }
+        html.push('</div>');
       }
       list.innerHTML = html.join("");
       listRows = list.querySelectorAll(".track");
@@ -459,22 +494,23 @@
         var r = row.getBoundingClientRect();
         var visible = r.top >= top - 1 && r.bottom <= bottom + 1;
         row.classList.toggle("clipped", !visible && r.bottom > top - 12 && r.top < bottom + 12);
-        row.classList.remove("more-above", "more-below");
         if (visible) {
           if (first < 0) first = i;
           last = i;
         }
       }
-      if (first > 0) listRows[first].classList.add("more-above");
-      if (last >= 0 && last < listRows.length - 1) listRows[last].classList.add("more-below");
+      for (var i = 0; i < listRows.length; i++) {
+        listRows[i].classList.toggle("more-above", first > 0 && i === first);
+        listRows[i].classList.toggle("more-below", last >= 0 && last < listRows.length - 1 && i === last);
+      }
     }
 
     function onScroll() {
-      clearTimeout(scrollTimer);
-      for (var i = 0; i < listRows.length; i++) {
-        listRows[i].classList.remove("clipped", "more-above", "more-below");
-      }
-      scrollTimer = setTimeout(updateListEdges, 160);
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(function () {
+        scrollFrame = 0;
+        updateListEdges();
+      });
     }
 
     function safePlay() {
