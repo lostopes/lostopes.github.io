@@ -676,6 +676,11 @@
     window.addEventListener("resize", fitHeader);
     window.addEventListener("load", fitHeader); // por si la fuente cambia la altura
 
+    header.addEventListener("click", function (e) {
+      if (current < 0 || e.target.closest("button, input, label")) return;
+      scrollToRow(rowEls[current]);
+    });
+
     list.addEventListener("click", function (e) {
       var row = rowFromEvent(e);
       if (!row) return;
