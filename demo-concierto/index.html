@@ -101,8 +101,8 @@
       position: absolute;
       z-index: 1;
       top: 50%;
-      left: 38px;
-      right: 38px;
+      left: 98px;
+      right: 98px;
       transform: translateY(-50%);
       pointer-events: none;
       text-shadow: 0 1px 2px #fff;
@@ -247,7 +247,7 @@
       position: relative;
       display: flex;
       align-items: center;
-      margin-bottom: 10px;
+      margin: 18px 0;
       padding: 14px 16px;
       border-radius: 14px;
       background: #f0f7fd;
@@ -291,7 +291,6 @@
       font-size: 0.9rem;
       line-height: 1.3;
       opacity: 0.75;
-      margin-top: 2px;
     }
 
     .key {
@@ -322,12 +321,6 @@
       .track-title { font-size: 1.05rem; }
     }
 
-    @media (max-width: 999px) {
-      .now-title { left: 98px; right: 98px; }
-      .track { margin: 18px 0; }
-      .track-meta { margin-top: 0; }
-    }
-
     @media (max-height: 500px) {
       .logo, .subtitle { display: none; }
       .header-content { padding-top: 6px; }
@@ -335,73 +328,6 @@
       .controls { margin-top: 6px; }
       .control-btn { width: 48px; height: 48px; }
       .play-pause-btn { width: 64px; height: 64px; }
-    }
-
-    @media (min-width: 1000px) {
-      .header-content {
-        max-width: 1600px;
-        display: grid;
-        grid-template-columns: 220px minmax(0, 1fr) auto;
-        column-gap: 16px;
-        align-items: center;
-        padding: 5px 16px 2px;
-      }
-      .logo { grid-column: 1; grid-row: 1; font-size: 1.3rem; text-align: left; }
-      .subtitle { grid-column: 1; grid-row: 2; margin-top: 0; font-size: 0.6rem; text-align: left; }
-      .subtitle b { display: inline; margin-right: 6px; }
-      .now-title { font-size: 1rem; }
-      .controls { grid-column: 3; grid-row: 1 / 3; margin-top: 0; gap: 8px; }
-      .control-btn { width: 36px; height: 36px; margin: 0; }
-      .control-btn svg { width: 20px; height: 20px; }
-      .play-pause-btn { width: 44px; height: 44px; }
-      .play-pause-btn svg { width: 26px; height: 26px; }
-      .progress { grid-column: 2; grid-row: 1 / 3; width: 100%; max-width: none; margin: 0; }
-      .container {
-        display: flex;
-        flex-direction: column;
-        height: calc((100vh - var(--header-height)) * 0.92);
-        max-width: 1600px;
-        padding-top: 0;
-        padding-bottom: 12px;
-      }
-      .act { flex-shrink: 0; justify-content: center; margin: 3px 0 2px; font-size: clamp(0.85rem, 1.7vh, 1.05rem); line-height: 1.1; }
-      .act:before, .act:after { flex: 0 0 22px; }
-      .act-note { flex-shrink: 0; margin: 0 0 2px; font-size: clamp(0.65rem, 1.3vh, 0.75rem); line-height: 1.1; }
-      .act-tracks {
-        flex: 1 0 auto;
-        display: grid;
-        align-items: start;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 180px);
-        justify-content: center;
-        gap: 12px;
-        margin-bottom: 2px;
-      }
-      .act-tracks:last-child { flex-grow: 0; }
-      .track {
-        display: grid;
-        grid-template-columns: 15px minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 2px 4px;
-        margin: 6px 0;
-        padding: 5px 7px;
-      }
-      .track.text-only { padding: 5px 7px; }
-      .track-info { display: contents; }
-      .track-number { grid-column: 1; grid-row: 1; width: auto; margin: 0; font-size: clamp(0.7rem, 1.4vh, 0.85rem); }
-      .track-title { grid-column: 2 / -1; grid-row: 1; min-width: 0; white-space: nowrap; font-size: clamp(0.85rem, 1.8vh, 1rem); }
-      .track-meta {
-        grid-column: 1 / 3;
-        grid-row: 2;
-        min-width: 0;
-        margin-top: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font-size: clamp(0.68rem, 1.4vh, 0.8rem);
-        line-height: 1.2;
-      }
-      .key { grid-column: 3; grid-row: 2; margin: 0; font-size: clamp(0.7rem, 1.4vh, 0.85rem); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -494,6 +420,8 @@
     var rowEls = [];
     var current = -1;
     var scrubbing = false;
+    var playbackRequested = false;
+    var loadFailures = 0;
 
     var $ = function (id) { return document.getElementById(id); };
     var header = $("header");
@@ -564,8 +492,14 @@
     }
 
     function safePlay() {
+      playbackRequested = true;
       var p = audio.play();
       if (p && typeof p.then === "function") p.then(null, function () {});
+    }
+
+    function pausePlayback() {
+      playbackRequested = false;
+      audio.pause();
     }
 
     function formatTime(seconds) {
@@ -632,6 +566,7 @@
       var row = rowEls[index];
       row.className += " playing";
 
+      playbackRequested = autoplay !== false;
       audio.src = BASE + encodeURIComponent(tr.f);
       if (autoplay !== false) safePlay();
 
@@ -654,7 +589,7 @@
     function togglePlayPause() {
       if (current < 0) playTrack(0, true);
       else if (audio.paused) safePlay();
-      else audio.pause();
+      else pausePlayback();
     }
 
     function playNext() { playTrack((current + 1) % tracks.length, true); }
@@ -710,10 +645,17 @@
 
     audio.addEventListener("play", function () { playPauseBtn.className = "control-btn play-pause-btn is-playing"; setPlaybackState("playing"); });
     audio.addEventListener("pause", function () { playPauseBtn.className = "control-btn play-pause-btn"; setPlaybackState("paused"); });
+    audio.addEventListener("playing", function () { loadFailures = 0; });
     audio.addEventListener("seeked", updatePosition);
     audio.addEventListener("ended", playNext);
     audio.addEventListener("error", function () {
-      if (current >= 0 && audio.getAttribute("src")) nowTitle.textContent = "⚠️ No se pudo cargar " + tracks[current].t;
+      if (current < 0 || !audio.getAttribute("src")) return;
+      if (playbackRequested && ++loadFailures < tracks.length) {
+        playNext();
+        return;
+      }
+      pausePlayback();
+      nowTitle.textContent = "⚠️ No se pudo cargar " + tracks[current].t;
     });
     audio.addEventListener("loadedmetadata", updatePosition);
     audio.addEventListener("loadedmetadata", updateProgress);
@@ -733,7 +675,7 @@
     if ("mediaSession" in navigator) {
       var handlers = {
         play: function () { if (current < 0) playTrack(0, true); else safePlay(); },
-        pause: function () { audio.pause(); },
+        pause: pausePlayback,
         previoustrack: playPrev,
         nexttrack: playNext,
         seekto: function (d) {
