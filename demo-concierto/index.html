@@ -645,13 +645,13 @@
     }
 
     function playAutoNext() {
-      for (var step = 1; step <= tracks.length; step++) {
-        var index = (current + step) % tracks.length;
+      for (var index = current + 1; index < tracks.length; index++) {
         if (inPlaylist(tracks[index])) {
           playTrack(index, true);
           return;
         }
       }
+      pausePlayback();
     }
 
     function playNext() { playTrack((current + 1) % tracks.length, true); }
