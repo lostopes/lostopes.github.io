@@ -49,7 +49,7 @@
     }
     body::-webkit-scrollbar { display: none; }
 
-    body, header {
+    body, header, .act {
       background-image: var(--board-background);
       background-size: 100vw 100vh;
       background-repeat: no-repeat;
@@ -227,6 +227,11 @@
     .act-tracks { display: contents; }
 
     .act {
+      position: sticky;
+      top: var(--header-height);
+      z-index: 2;
+      padding: 6px 0;
+      background-color: #fff;
       font-family: 'ringFont', Georgia, serif;
       font-size: 1.25rem;
       font-weight: normal;
@@ -383,8 +388,8 @@
         </button>
       </div>
       <label class="rehearsal-filter">
-        <input type="checkbox" id="onlyRehearsal">
-        Solo ensayo · octubre 2026
+        <input type="checkbox" id="onlyRehearsal" checked>
+        <span id="rehearsalLabel">Solo grabaciones de ensayos</span>
       </label>
     </div>
   </header>
@@ -410,7 +415,7 @@
         { n: 7,  t: "Natura", a: "Los Topes", y: "2026", k: "Ebm", e: "🌿", nuevo: true, note: "Versión corta", f: "8-Natura-Los Topes-2026.mp3" },
         { n: 8,  t: "Ánimo", a: "Verdulería Hugo y Cristina / Los Topes", y: "2004", k: "Em", e: "⛰️", ensayo: true, f: "10-Animo-Verdulería HyC_Los Topes-2004.mp3" },
         { n: 9,  t: "Brasil · Am7 · opcional" },
-        { n: 10, t: "Castillos en el aire", a: "Alberto Cortez", y: "1980", k: "Fm", e: "🏰", f: "11-Castillos en el aire -Alberto Cortez-1980.mp3" },
+        { n: 10, t: "Castillos en el aire", a: "Alberto Cortez", y: "1980", k: "Fm", e: "🏰", ensayo: true, f: "11-Castillos en el aire -Alberto Cortez-1980.mp3" },
         { n: 11, t: "Cómo construir · C" },
         { t: "☕ Intermezzo" }
       ]},
@@ -420,7 +425,7 @@
         { n: 13, t: "Boromir", a: "Los Topes", y: "2003", k: "A", e: "🛡️", ensayo: true, f: "13-Boromir-Los Topes-2003.mp3" },
         { n: 14, t: "Legolas", a: "Los Topes", y: "2003", k: "C → F#", e: "🏹", ensayo: true, f: "14-Legolas-Los Topes-2003.mp3" },
         { n: 15, t: "Gandaralf", a: "Los Topes", y: "2003", k: "E → F#m", e: "🧙‍♂️", f: "15-Gandaralf-Los Topes-2003.mp3" },
-        { n: 16, t: "Trancos", a: "Los Topes", y: "2003", k: "Fm → F#", e: "🗡️", f: "16-Trancos-Los Topes-2003.mp3" }
+        { n: 16, t: "Trancos", a: "Los Topes", y: "2003", k: "Fm → F#", e: "🗡️", ensayo: true, f: "16-Trancos-Los Topes-2003.mp3" }
       ]},
       { name: "Cierre", tracks: [
         { n: 17, t: "El masón", a: "Los Topes", y: "2025", k: "E → A", e: "📐", nuevo: true, f: "17-El mason-Los Topes-2025.mp3" },
@@ -475,7 +480,7 @@
       var html = [];
       for (var s = 0; s < sections.length; s++) {
         var sec = sections[s];
-        html.push('<h2 class="act">' + esc(sec.name) + '</h2>');
+        html.push('<section><h2 class="act">' + esc(sec.name) + '</h2>');
         if (sec.note) html.push('<span class="act-note">' + esc(sec.note) + '</span>');
         html.push('<div class="act-tracks">');
         for (var j = 0; j < sec.tracks.length; j++) {
@@ -504,9 +509,11 @@
             '</div>'
           );
         }
-        html.push('</div>');
+        html.push('</div></section>');
       }
       list.innerHTML = html.join("");
+      $("rehearsalLabel").textContent = "Solo grabaciones de ensayos " +
+        tracks.filter(function (tr) { return tr.ensayo; }).length + "/" + tracks.length;
       var details = list.querySelectorAll(".track-title, .track-meta");
       for (var d = 0; d < details.length; d++) details[d].title = details[d].textContent;
       var nodes = list.getElementsByTagName("div");
@@ -582,7 +589,8 @@
 
     function scrollToRow(el) {
       var r = el.getBoundingClientRect();
-      var top = header.offsetHeight + 12;
+      var act = el.parentNode.parentNode.querySelector(".act");
+      var top = header.offsetHeight + act.offsetHeight + 12;
       if (r.top < top || r.bottom > window.innerHeight - 12) {
         var y = (window.pageYOffset || document.documentElement.scrollTop) + r.top - top;
         window.scrollTo(0, y);
@@ -591,7 +599,6 @@
 
     function playTrack(index, scroll, autoplay) {
       if (index < 0 || index >= tracks.length) return;
-      if (!tracks[index].ensayo) onlyRehearsal.checked = false;
       if (current >= 0) rowEls[current].className = rowEls[current].className.replace(" playing", "");
       current = index;
       var tr = tracks[index];
@@ -626,19 +633,21 @@
 
     function inPlaylist(tr) { return !onlyRehearsal.checked || tr.ensayo; }
 
-    function findTrack(start, direction) {
-      for (var step = 0; step < tracks.length; step++) {
-        var index = (start + step * direction + tracks.length) % tracks.length;
-        if (inPlaylist(tracks[index])) return index;
+    function playAutoNext() {
+      for (var step = 1; step <= tracks.length; step++) {
+        var index = (current + step) % tracks.length;
+        if (inPlaylist(tracks[index])) {
+          playTrack(index, true);
+          return;
+        }
       }
-      return -1;
     }
 
-    function playNext() { playTrack(findTrack(current + 1, 1), true); }
+    function playNext() { playTrack((current + 1) % tracks.length, true); }
     function playPrev() {
       // como en cualquier reproductor: si ya avanzó, vuelve al inicio del tema
       if (current >= 0 && audio.currentTime > 3) { audio.currentTime = 0; return; }
-      playTrack(findTrack(Math.max(current, 0) - 1, -1), true);
+      playTrack((Math.max(current, 0) - 1 + tracks.length) % tracks.length, true);
     }
 
     function rowFromEvent(e) {
@@ -684,22 +693,18 @@
     $("prevBtn").addEventListener("click", playPrev);
     $("nextBtn").addEventListener("click", playNext);
     playPauseBtn.addEventListener("click", togglePlayPause);
-    onlyRehearsal.addEventListener("change", function () {
-      loadFailures = 0;
-      if (onlyRehearsal.checked && current >= 0 && !tracks[current].ensayo) {
-        playTrack(findTrack(current + 1, 1), true, playbackRequested);
-      }
-    });
+    onlyRehearsal.addEventListener("change", function () { loadFailures = 0; });
 
     audio.addEventListener("play", function () { playPauseBtn.className = "control-btn play-pause-btn is-playing"; setPlaybackState("playing"); });
     audio.addEventListener("pause", function () { playPauseBtn.className = "control-btn play-pause-btn"; setPlaybackState("paused"); });
     audio.addEventListener("playing", function () { loadFailures = 0; });
     audio.addEventListener("seeked", updatePosition);
-    audio.addEventListener("ended", playNext);
+    audio.addEventListener("ended", playAutoNext);
     audio.addEventListener("error", function () {
       if (current < 0 || !audio.getAttribute("src")) return;
-      if (playbackRequested && ++loadFailures < tracks.filter(inPlaylist).length) {
-        playNext();
+      if (inPlaylist(tracks[current])) loadFailures++;
+      if (playbackRequested && loadFailures < tracks.filter(inPlaylist).length) {
+        playAutoNext();
         return;
       }
       pausePlayback();
