@@ -122,6 +122,16 @@
       margin-top: 10px;
     }
 
+    .rehearsal-filter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0 4px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .rehearsal-filter input { width: 18px; height: 18px; accent-color: #8f3945; }
+
     .control-btn {
       width: 72px;
       height: 72px;
@@ -300,7 +310,7 @@
       border: 1px solid rgba(143, 57, 69, 0.5);
       border-radius: 2px 4px 3px 5px;
       color: #8f3945;
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       font-weight: 600;
       letter-spacing: 0.06em;
       vertical-align: middle;
@@ -372,6 +382,10 @@
           <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
         </button>
       </div>
+      <label class="rehearsal-filter">
+        <input type="checkbox" id="onlyRehearsal">
+        Solo ensayo · octubre 2026
+      </label>
     </div>
   </header>
 
@@ -446,6 +460,7 @@
     var progressBar = $("progressBar");
     var progressTime = $("progressTime");
     var audio = $("globalAudio");
+    var onlyRehearsal = $("onlyRehearsal");
 
     function esc(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -483,7 +498,7 @@
                 '<div class="track-title">' + esc(tr.t) + ' ' + tr.e + '</div>' +
                 '<div class="track-meta">' + (tr.a !== "Los Topes" ? esc(tr.a) + ' · ' : '') + esc(tr.y) +
                   (tr.nuevo ? ' · nuevo' : '') +
-                  (tr.ensayo ? ' <span class="rehearsal-stamp">ENSAYO · OCTUBRE</span>' : '') + '</div>' +
+                  (tr.ensayo ? ' <span class="rehearsal-stamp">ENSAYO · OCTUBRE 2026</span>' : '') + '</div>' +
               '</div>' +
               (tr.k ? '<span class="key" title="Acorde inicial → segunda parte">' + esc(tr.k) + '</span>' : '') +
             '</div>'
@@ -576,6 +591,7 @@
 
     function playTrack(index, scroll, autoplay) {
       if (index < 0 || index >= tracks.length) return;
+      if (!tracks[index].ensayo) onlyRehearsal.checked = false;
       if (current >= 0) rowEls[current].className = rowEls[current].className.replace(" playing", "");
       current = index;
       var tr = tracks[index];
@@ -603,16 +619,26 @@
     }
 
     function togglePlayPause() {
-      if (current < 0) playTrack(0, true);
+      if (current < 0) playNext();
       else if (audio.paused) safePlay();
       else pausePlayback();
     }
 
-    function playNext() { playTrack((current + 1) % tracks.length, true); }
+    function inPlaylist(tr) { return !onlyRehearsal.checked || tr.ensayo; }
+
+    function findTrack(start, direction) {
+      for (var step = 0; step < tracks.length; step++) {
+        var index = (start + step * direction + tracks.length) % tracks.length;
+        if (inPlaylist(tracks[index])) return index;
+      }
+      return -1;
+    }
+
+    function playNext() { playTrack(findTrack(current + 1, 1), true); }
     function playPrev() {
       // como en cualquier reproductor: si ya avanzó, vuelve al inicio del tema
       if (current >= 0 && audio.currentTime > 3) { audio.currentTime = 0; return; }
-      playTrack((Math.max(current, 0) - 1 + tracks.length) % tracks.length, true);
+      playTrack(findTrack(Math.max(current, 0) - 1, -1), true);
     }
 
     function rowFromEvent(e) {
@@ -658,6 +684,12 @@
     $("prevBtn").addEventListener("click", playPrev);
     $("nextBtn").addEventListener("click", playNext);
     playPauseBtn.addEventListener("click", togglePlayPause);
+    onlyRehearsal.addEventListener("change", function () {
+      loadFailures = 0;
+      if (onlyRehearsal.checked && current >= 0 && !tracks[current].ensayo) {
+        playTrack(findTrack(current + 1, 1), true, playbackRequested);
+      }
+    });
 
     audio.addEventListener("play", function () { playPauseBtn.className = "control-btn play-pause-btn is-playing"; setPlaybackState("playing"); });
     audio.addEventListener("pause", function () { playPauseBtn.className = "control-btn play-pause-btn"; setPlaybackState("paused"); });
@@ -666,7 +698,7 @@
     audio.addEventListener("ended", playNext);
     audio.addEventListener("error", function () {
       if (current < 0 || !audio.getAttribute("src")) return;
-      if (playbackRequested && ++loadFailures < tracks.length) {
+      if (playbackRequested && ++loadFailures < tracks.filter(inPlaylist).length) {
         playNext();
         return;
       }
@@ -690,7 +722,7 @@
 
     if ("mediaSession" in navigator) {
       var handlers = {
-        play: function () { if (current < 0) playTrack(0, true); else safePlay(); },
+        play: function () { if (current < 0) playNext(); else safePlay(); },
         pause: pausePlayback,
         previoustrack: playPrev,
         nexttrack: playNext,
