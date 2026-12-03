@@ -389,7 +389,7 @@
       </div>
       <label class="rehearsal-filter">
         <input type="checkbox" id="onlyRehearsal" checked>
-        <span id="rehearsalLabel">Solo grabaciones de ensayos</span>
+        <span id="rehearsalLabel">autoplay solo de ensayo</span>
       </label>
     </div>
   </header>
@@ -512,8 +512,8 @@
         html.push('</div></section>');
       }
       list.innerHTML = html.join("");
-      $("rehearsalLabel").textContent = "Solo grabaciones de ensayos " +
-        tracks.filter(function (tr) { return tr.ensayo; }).length + "/" + tracks.length;
+      $("rehearsalLabel").textContent = "autoplay solo de ensayo [grabadas " +
+        tracks.filter(function (tr) { return tr.ensayo; }).length + " de " + tracks.length + "]";
       var details = list.querySelectorAll(".track-title, .track-meta");
       for (var d = 0; d < details.length; d++) details[d].title = details[d].textContent;
       var nodes = list.getElementsByTagName("div");
