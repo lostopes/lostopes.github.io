@@ -453,6 +453,7 @@
     var tracks = [];
     var rowEls = [];
     var current = -1;
+    var initialSelection = true;
     var scrubbing = false;
     var playbackRequested = false;
     var loadFailures = 0;
@@ -530,6 +531,7 @@
     }
 
     function safePlay() {
+      initialSelection = false;
       playbackRequested = true;
       var p = audio.play();
       if (p && typeof p.then === "function") p.then(null, function () {});
@@ -633,6 +635,15 @@
 
     function inPlaylist(tr) { return !onlyRehearsal.checked || tr.ensayo; }
 
+    function selectInitialTrack() {
+      for (var i = 0; i < tracks.length; i++) {
+        if (inPlaylist(tracks[i])) {
+          playTrack(i, false, false);
+          return;
+        }
+      }
+    }
+
     function playAutoNext() {
       for (var step = 1; step <= tracks.length; step++) {
         var index = (current + step) % tracks.length;
@@ -698,7 +709,10 @@
     $("prevBtn").addEventListener("click", playPrev);
     $("nextBtn").addEventListener("click", playNext);
     playPauseBtn.addEventListener("click", togglePlayPause);
-    onlyRehearsal.addEventListener("change", function () { loadFailures = 0; });
+    onlyRehearsal.addEventListener("change", function () {
+      loadFailures = 0;
+      if (initialSelection) selectInitialTrack();
+    });
 
     audio.addEventListener("play", function () { playPauseBtn.className = "control-btn play-pause-btn is-playing"; setPlaybackState("playing"); });
     audio.addEventListener("pause", function () { playPauseBtn.className = "control-btn play-pause-btn"; setPlaybackState("paused"); });
@@ -707,7 +721,7 @@
     audio.addEventListener("ended", playAutoNext);
     audio.addEventListener("error", function () {
       if (current < 0 || !audio.getAttribute("src")) return;
-      if (inPlaylist(tracks[current])) loadFailures++;
+      if (playbackRequested && inPlaylist(tracks[current])) loadFailures++;
       if (playbackRequested && loadFailures < tracks.filter(inPlaylist).length) {
         playAutoNext();
         return;
@@ -752,10 +766,12 @@
     var sharedTrack = new URL(window.location.href).searchParams.get("tema");
     for (var i = 0; i < tracks.length; i++) {
       if (trackId(tracks[i]) === sharedTrack) {
+        initialSelection = false;
         playTrack(i, true, false);
         break;
       }
     }
+    if (current < 0) selectInitialTrack();
   })();
   </script>
 </body>
