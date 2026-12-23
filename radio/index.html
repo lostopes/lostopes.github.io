@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Radio</title>
+  <meta name="theme-color" content="#29231b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <main class="container">
+    <div class="library-scroll">
+      <div id="library">
+        <div class="library-bar">
+          <button id="add">＋ Agregar MP3</button>
+          <button id="edit" hidden>Editar</button>
+        </div>
+        <input type="file" id="files" accept=".mp3,audio/mpeg" multiple hidden>
+        <p id="notice" role="status"></p>
+      </div>
+      <div id="trackList"></div>
+      <p id="empty" hidden>Elegí música de este dispositivo o tocá Recibir para escuchar una sala.</p>
+    </div>
+    <footer>
+      <a href="https://www.instagram.com/lostopesband/" target="_blank" rel="noopener noreferrer" aria-label="Los Topes en Instagram">@lostopesband</a>
+      <small class="sharing-note">Sos responsable de lo que transmitís. Compartí solo audio que tengas permiso de difundir.</small>
+    </footer>
+  </main>
+  <script src="radio.js"></script>
+  <script src="player.js"></script>
+  <script src="transfer.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

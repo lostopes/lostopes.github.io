@@ -3,318 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#74ACDF">
+  <meta name="theme-color" content="#29231b">
   <meta name="description" content="Los Topes - Show Regreso: Nada ha cambiado en nuestro parque. Set list para escuchar.">
   <title>Los Topes - Show Regreso</title>
   <link rel="icon" href="../img/favicon.png">
-  <link rel="preload" href="../img/ringbearer-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../radio/player.css">
   <style>
-    @font-face {
-      font-family: 'ringFont';
-      src: url('../img/ringbearer-latin.woff2') format('woff2'),
-           url('../img/ringbearer-latin.woff') format('woff');
-      font-display: swap;
-    }
-
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    /* Celeste y blanco: #74ACDF (celeste bandera), texto azul oscuro para legibilidad */
-    html {
-      --header-height: 230px;
-      --board-background:
-        url("../img/pizarron-textura.svg"),
-        radial-gradient(ellipse at 20% 7%, rgba(255, 255, 255, 0.2), transparent 40%),
-        radial-gradient(ellipse at 76% 15%, rgba(42, 92, 132, 0.06), transparent 35%),
-        linear-gradient(180deg, #4f8fbd, #89b5d8 calc(var(--header-height) * 0.55),
-          #edf5fb var(--header-height), #fcfdff calc(var(--header-height) + 140px),
-          #fff calc(var(--header-height) + 320px));
-      background: #fff;
-      -webkit-text-size-adjust: 100%;
-      overscroll-behavior-y: none; /* evita "tirar para recargar", que cortaría la música */
-    }
-
-    /* Toques: sin zoom por doble toque, sin selección de texto ni menús al mantener apretado */
-    button, .track, .progress-bar { touch-action: manipulation; }
-    header, .track { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #13304d;
-      background: #fff;
-      padding-top: 230px; /* se ajusta por JS a la altura real del header */
-      overflow-x: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    body::-webkit-scrollbar { display: none; }
-
-    body, header, .act {
-      background-image: var(--board-background);
-      background-size: 100vw 100vh;
-      background-repeat: no-repeat;
-      background-attachment: fixed;
-    }
-
-    button {
-      font: inherit;
-      color: inherit;
-      background: none;
-      border: 0;
-      cursor: pointer;
-    }
-
-    /* ---------- Header ---------- */
-    header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 10;
-      background-color: #fff;
-      border-bottom: 3px solid #fff;
-    }
-
-    .header-content {
-      max-width: 440px;
-      margin: 0 auto;
-      padding: 12px 16px 6px;
-      text-align: center;
-    }
-
-    .logo {
-      font-family: 'ringFont', Georgia, serif;
-      font-size: 1.8rem;
-      line-height: 1.15;
-      color: #fff;
-    }
-
-    .subtitle {
-      font-family: 'ringFont', Georgia, serif;
-      font-size: 0.85rem;
-      margin-top: 2px;
-    }
-    .subtitle b { display: block; font-weight: normal; letter-spacing: 0.06em; }
-
-    /* Tema actual: grande y legible de un vistazo */
-    .now-title {
-      position: absolute;
-      z-index: 1;
-      top: 50%;
-      left: 98px;
-      right: 98px;
-      transform: translateY(-50%);
-      pointer-events: none;
-      text-shadow: 0 1px 2px #fff;
-      font-size: 1.1rem;
-      font-weight: 700;
-      line-height: 1.3;
-      height: 1.3em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .controls {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin-top: 10px;
-    }
-
     .rehearsal-filter {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 0 4px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .rehearsal-filter input { width: 18px; height: 18px; accent-color: #8f3945; }
-
-    .control-btn {
-      width: 72px;
-      height: 72px;
-      margin: 0 12px;
-      border-radius: 50%;
-      background: #fff;
       display: flex;
-      align-items: center;
       justify-content: center;
-    }
-    .control-btn:active { background: #e3f0fa; }
-    .control-btn svg { width: 34px; height: 34px; fill: #13304d; display: block; }
-
-    .play-pause-btn { width: 96px; height: 96px; }
-    .play-pause-btn svg { width: 50px; height: 50px; }
-    .icon-pause { display: none !important; }
-    .is-playing .icon-play { display: none !important; }
-    .is-playing .icon-pause { display: block !important; }
-
-    /* La barra y el título siempre ocupan el mismo espacio. */
-    .progress {
-      position: relative;
-      max-width: 360px;
-      margin: 10px auto 0;
-    }
-    .progress-time {
-      position: absolute;
-      z-index: 1;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.3;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 1px 2px #fff;
-    }
-
-    .progress-bar {
-      --position: 0%;
-      -webkit-appearance: none;
-      appearance: none;
-      display: block;
-      width: 100%;
-      height: 56px;
-      margin: 0;
-      background: transparent;
-      cursor: pointer;
-      touch-action: none;
-    }
-    .progress-bar:disabled { opacity: 0.45; cursor: default; }
-    .progress-bar::-webkit-slider-runnable-track {
-      box-sizing: border-box;
-      height: 40px;
-      border: 2px solid #fff;
-      border-radius: 10px;
-      background: linear-gradient(to right, #f4faff var(--position), #7faed3 var(--position));
-    }
-    .progress-bar::-moz-range-track {
-      box-sizing: border-box;
-      height: 40px;
-      border: 2px solid #fff;
-      border-radius: 10px;
-      background: linear-gradient(to right, #f4faff var(--position), #7faed3 var(--position));
-    }
-    .progress-bar::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      box-sizing: border-box;
-      width: 34px;
-      height: 56px;
-      margin-top: -10px;
-      border: 2px solid #fff;
-      border-radius: 10px;
-      background: #3d82bf;
-    }
-    .progress-bar::-moz-range-thumb {
-      box-sizing: border-box;
-      width: 34px;
-      height: 56px;
-      border: 2px solid #fff;
-      border-radius: 10px;
-      background: #3d82bf;
-    }
-
-    /* ---------- Lista ---------- */
-    .container {
-      max-width: 440px;
-      margin: 0 auto;
-      padding: 4px 16px 40px;
-    }
-    .act-tracks { display: contents; }
-
-    .act {
-      position: sticky;
-      top: var(--header-height);
-      z-index: 2;
-      padding: 6px 0;
-      background-color: #fff;
-      font-family: 'ringFont', Georgia, serif;
-      font-size: 1.25rem;
-      font-weight: normal;
-      color: #3d82bf;
-      text-align: center;
-      margin: 30px 0 12px;
-      display: flex;
       align-items: center;
-    }
-    .act:before, .act:after {
-      content: "";
-      -webkit-box-flex: 1;
-      flex: 1;
-      height: 1px;
-      background: #74ACDF;
-    }
-    .act:before { margin-right: 12px; }
-    .act:after { margin-left: 12px; }
-    .act-note {
-      display: block;
-      font-size: 0.85rem;
-      text-align: center;
-      opacity: 0.7;
-      margin: -6px 0 12px;
-    }
-
-    .track {
-      position: relative;
-      display: flex;
-      align-items: center;
-      margin: 18px 0;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: #f0f7fd;
+      gap: 10px;
+      padding: 0 16px 48px;
+      color: var(--paper-light);
+      text-shadow: 0 1px 4px #000;
       cursor: pointer;
-      overflow: hidden;
     }
-    .track:hover { background: #e3f0fa; }
-    .track.playing { background: #74ACDF; }
-    .track.text-only { cursor: default; background: none; padding-top: 6px; padding-bottom: 6px; opacity: 0.7; }
-
-    .track-number {
-      width: 30px;
-      margin-right: 10px;
-      font-size: 1rem;
-      font-weight: 600;
-      color: #3d82bf;
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .playing .track-number {
-      color: #fff;
-      -webkit-animation: pulse 2s infinite;
-      animation: pulse 2s infinite;
-    }
-
-    .track-info {
-      -webkit-box-flex: 1;
-      flex: 1;
-      min-width: 0;
-      text-align: left;
-    }
-    .track-title {
-      font-size: 1.15rem;
-      font-weight: 600;
-      line-height: 1.3;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .track-meta {
-      font-size: 0.9rem;
-      line-height: 1.3;
-      opacity: 0.75;
-    }
+    .rehearsal-filter input { width: 22px; height: 22px; accent-color: var(--rust); }
 
     .rehearsal-stamp {
       display: inline-block;
       margin-left: 6px;
       padding: 1px 4px;
-      border: 1px solid rgba(143, 57, 69, 0.5);
+      border: 1px solid currentColor;
       border-radius: 2px 4px 3px 5px;
-      color: #8f3945;
+      color: #ffb092;
       font-size: 0.58rem;
       font-weight: 600;
       letter-spacing: 0.06em;
@@ -322,82 +35,19 @@
       white-space: nowrap;
       transform: rotate(-3deg);
     }
-
-    .key {
-      flex-shrink: 0;
-      margin-left: 10px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      opacity: 0.6;
-      white-space: nowrap;
-    }
-
-    .sparkle {
-      position: absolute;
-      pointer-events: none;
-      -webkit-animation: sparkle 0.6s ease-out forwards;
-      animation: sparkle 0.6s ease-out forwards;
-    }
-
-    @-webkit-keyframes pulse { 0%, 100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.1); } }
-    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-    @-webkit-keyframes sparkle { to { opacity: 0; -webkit-transform: translateY(-14px) scale(1.4); } }
-    @keyframes sparkle { to { opacity: 0; transform: translateY(-14px) scale(1.4); } }
-
-    @media (max-width: 380px) {
-      .logo { font-size: 1.6rem; }
-      .track { padding: 12px; }
-      .track-number { width: 24px; margin-right: 8px; }
-      .track-title { font-size: 1.05rem; }
-    }
-
-    @media (max-height: 500px) {
-      .logo, .subtitle { display: none; }
-      .header-content { padding-top: 6px; }
-      .now-title { margin-top: 0; }
-      .controls { margin-top: 6px; }
-      .control-btn { width: 48px; height: 48px; }
-      .play-pause-btn { width: 64px; height: 64px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * { -webkit-animation: none !important; animation: none !important; }
-    }
   </style>
 </head>
 <body>
-  <header id="header">
-    <div class="header-content">
-      <div class="logo">Los Topes</div>
-      <div class="subtitle"><b>Show Regreso</b>Nada ha cambiado en nuestro parque</div>
-      <div class="progress" id="progress">
-        <div class="now-title" id="nowTitle">Tocá ▶ o un tema</div>
-        <span class="progress-time" id="progressTime" aria-hidden="true">0:00 / 0:00</span>
-        <input type="range" class="progress-bar" id="progressBar" min="0" max="1000" step="1" value="0" aria-label="Posición de la canción" disabled>
-      </div>
-      <div class="controls">
-        <button type="button" class="control-btn" id="prevBtn" aria-label="Anterior">
-          <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
-        </button>
-        <button type="button" class="control-btn play-pause-btn" id="playPauseBtn" aria-label="Reproducir / pausar">
-          <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-        </button>
-        <button type="button" class="control-btn" id="nextBtn" aria-label="Siguiente">
-          <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
-        </button>
-      </div>
-      <label class="rehearsal-filter">
-        <input type="checkbox" id="onlyRehearsal">
-        <span id="rehearsalLabel">autoplay solo de ensayo</span>
-      </label>
-    </div>
-  </header>
-
   <main class="container" id="trackList"></main>
 
-  <audio id="globalAudio" preload="metadata"></audio>
+  <label class="rehearsal-filter hide-with-list">
+    <input type="checkbox" id="onlyRehearsal">
+    <span id="rehearsalLabel">Escuchar solo lo grabado en el ensayo</span>
+  </label>
+  <footer class="hide-with-list"><a href="https://www.instagram.com/lostopesband/" target="_blank" rel="noopener noreferrer" aria-label="Los Topes en Instagram">@lostopesband</a></footer>
 
+  <script src="../radio/radio.js"></script>
+  <script src="../radio/player.js"></script>
   <script>
   (function () {
     // n: número en la lista del show | k: acorde inicial (→ acorde de la segunda parte) | nuevo: tema nuevo en el show
@@ -451,22 +101,8 @@
 
     var BASE = "../mp3/setlist/";
     var tracks = [];
-    var rowEls = [];
-    var current = -1;
-    var initialSelection = true;
-    var scrubbing = false;
-    var playbackRequested = false;
-    var loadFailures = 0;
-
-    var $ = function (id) { return document.getElementById(id); };
-    var header = $("header");
-    var list = $("trackList");
-    var nowTitle = $("nowTitle");
-    var playPauseBtn = $("playPauseBtn");
-    var progressBar = $("progressBar");
-    var progressTime = $("progressTime");
-    var audio = $("globalAudio");
-    var onlyRehearsal = $("onlyRehearsal");
+    var list = document.getElementById("trackList");
+    var onlyRehearsal = document.getElementById("onlyRehearsal");
 
     function esc(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -513,265 +149,31 @@
         html.push('</div></section>');
       }
       list.innerHTML = html.join("");
-      $("rehearsalLabel").textContent = "autoplay solo de ensayo [grabadas " +
-        tracks.filter(function (tr) { return tr.ensayo; }).length + " de " + tracks.length + "]";
+      document.getElementById("rehearsalLabel").textContent = "Escuchar solo lo grabado en el ensayo (" +
+        tracks.filter(function (tr) { return tr.ensayo; }).length + " de " + tracks.length + ")";
       var details = list.querySelectorAll(".track-title, .track-meta");
       for (var d = 0; d < details.length; d++) details[d].title = details[d].textContent;
-      var nodes = list.getElementsByTagName("div");
-      for (var n = 0; n < nodes.length; n++) {
-        if (nodes[n].className.indexOf("track") === 0 && nodes[n].getAttribute("data-i") !== null) {
-          rowEls[+nodes[n].getAttribute("data-i")] = nodes[n];
-        }
-      }
-    }
-
-    function fitHeader() {
-      document.body.style.paddingTop = header.offsetHeight + "px";
-      document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
-    }
-
-    function safePlay() {
-      initialSelection = false;
-      playbackRequested = true;
-      var p = audio.play();
-      if (p && typeof p.then === "function") p.then(null, function () {});
-    }
-
-    function pausePlayback() {
-      playbackRequested = false;
-      audio.pause();
-    }
-
-    function formatTime(seconds) {
-      return Math.floor(seconds / 60) + ":" + ("0" + Math.floor(seconds % 60)).slice(-2);
-    }
-
-    function updateProgress() {
-      var ready = isFinite(audio.duration) && audio.duration > 0;
-      progressBar.disabled = !ready;
-      if (!scrubbing) progressBar.value = ready ? Math.min(audio.currentTime / audio.duration, 1) * 1000 : 0;
-      progressBar.style.setProperty("--position", (progressBar.value / 10) + "%");
-      var currentTime = formatTime(ready ? (scrubbing ? progressBar.value / 1000 * audio.duration : audio.currentTime) : 0);
-      var totalTime = formatTime(ready ? audio.duration : 0);
-      progressTime.textContent = currentTime + " / " + totalTime;
-      progressBar.setAttribute("aria-valuetext", ready
-        ? currentTime + " de " + totalTime
-        : "Sin canción cargada");
-    }
-
-    function endSeek() {
-      scrubbing = false;
-      updateProgress();
-    }
-
-    function updateMediaSession(tr) {
-      if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: tr.t, artist: tr.a, album: "Los Topes - Show Regreso" });
-      } catch (e) {}
-    }
-
-    function setPlaybackState(state) {
-      if (!("mediaSession" in navigator)) return;
-      try { navigator.mediaSession.playbackState = state; } catch (e) {}
-    }
-
-    // barra de progreso en pantalla bloqueada, notificación y auto
-    function updatePosition() {
-      if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
-      if (!isFinite(audio.duration) || audio.duration <= 0) return;
-      try {
-        navigator.mediaSession.setPositionState({
-          duration: audio.duration,
-          playbackRate: audio.playbackRate || 1,
-          position: Math.min(audio.currentTime, audio.duration)
-        });
-      } catch (e) {}
-    }
-
-    function scrollToRow(el) {
-      var r = el.getBoundingClientRect();
-      var act = el.parentNode.parentNode.querySelector(".act");
-      var top = header.offsetHeight + act.offsetHeight + 12;
-      if (r.top < top || r.bottom > window.innerHeight - 12) {
-        var y = (window.pageYOffset || document.documentElement.scrollTop) + r.top - top;
-        window.scrollTo(0, y);
-      }
-    }
-
-    function playTrack(index, scroll, autoplay) {
-      if (index < 0 || index >= tracks.length) return;
-      if (current >= 0) rowEls[current].className = rowEls[current].className.replace(" playing", "");
-      current = index;
-      var tr = tracks[index];
-      var row = rowEls[index];
-      row.className += " playing";
-
-      playbackRequested = autoplay !== false;
-      audio.src = BASE + encodeURIComponent(tr.f);
-      if (autoplay !== false) safePlay();
-
-      document.title = tr.e + " " + tr.t + " - Los Topes";
-      nowTitle.textContent = tr.e + " " + tr.t;
-      scrubbing = false;
-      progressBar.value = 0;
-      progressBar.disabled = true;
-      progressBar.style.setProperty("--position", "0%");
-      progressTime.textContent = "0:00 / 0:00";
-      progressBar.setAttribute("aria-valuetext", "Cargando canción");
-      updateMediaSession(tr);
-      if (autoplay === false) setPlaybackState("paused");
-      var url = new URL(window.location.href);
-      url.searchParams.set("tema", trackId(tr));
-      window.history.replaceState(null, "", url.href);
-      if (scroll) scrollToRow(row);
-    }
-
-    function togglePlayPause() {
-      if (current < 0) playNext();
-      else if (audio.paused) safePlay();
-      else pausePlayback();
-    }
-
-    function inPlaylist(tr) { return !onlyRehearsal.checked || tr.ensayo; }
-
-    function selectInitialTrack() {
-      for (var i = 0; i < tracks.length; i++) {
-        if (inPlaylist(tracks[i])) {
-          playTrack(i, false, false);
-          return;
-        }
-      }
-    }
-
-    function playAutoNext() {
-      for (var index = current + 1; index < tracks.length; index++) {
-        if (inPlaylist(tracks[index])) {
-          playTrack(index, true);
-          return;
-        }
-      }
-      pausePlayback();
-    }
-
-    function playNext() { playTrack((current + 1) % tracks.length, true); }
-    function playPrev() {
-      // como en cualquier reproductor: si ya avanzó, vuelve al inicio del tema
-      if (current >= 0 && audio.currentTime > 3) { audio.currentTime = 0; return; }
-      playTrack((Math.max(current, 0) - 1 + tracks.length) % tracks.length, true);
-    }
-
-    function rowFromEvent(e) {
-      var el = e.target || e.srcElement;
-      while (el && el !== list) {
-        if (el.getAttribute && el.getAttribute("data-i") !== null) return el;
-        el = el.parentNode;
-      }
-      return null;
-    }
-
-    function sparkle(row, e) {
-      if (e.clientX === undefined || (e.clientX === 0 && e.clientY === 0)) return;
-      var r = row.getBoundingClientRect();
-      var star = document.createElement("span");
-      star.className = "sparkle";
-      star.textContent = "✨";
-      star.style.left = (e.clientX - r.left - 8) + "px";
-      star.style.top = (e.clientY - r.top - 10) + "px";
-      row.appendChild(star);
-      setTimeout(function () { if (star.parentNode) star.parentNode.removeChild(star); }, 650);
     }
 
     render();
-    fitHeader();
-    window.addEventListener("resize", fitHeader);
-    window.addEventListener("load", fitHeader); // por si la fuente cambia la altura
-
-    header.addEventListener("click", function (e) {
-      if (current < 0 || e.target.closest("button, input, label")) return;
-      scrollToRow(rowEls[current]);
+    var publicPage = "https://lostopes.github.io/demo-concierto/";
+    var local = location.protocol === "file:";
+    var loopback = ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) >= 0;
+    var player = mountPlayer({
+      title: "Los Topes",
+      subtitle: "<b>Show Regreso</b>Nada ha cambiado en nuestro parque",
+      tracks: tracks,
+      trackId: trackId,
+      src: function (tr) { return BASE + encodeURIComponent(tr.f); },
+      inPlaylist: function (tr) { return !onlyRehearsal.checked || tr.ensayo; },
+      lock: function (locked) { onlyRehearsal.disabled = locked; },
+      namespace: "los-topes",
+      pageURL: local || loopback ? publicPage : location.pathname,
+      radioTracks: tracks.map(function (tr) {
+        return new URL(BASE + encodeURIComponent(tr.f), local ? publicPage : location.href).href;
+      })
     });
-
-    list.addEventListener("click", function (e) {
-      var row = rowFromEvent(e);
-      if (!row) return;
-      playTrack(+row.getAttribute("data-i"), false);
-      sparkle(row, e);
-    });
-    list.addEventListener("keydown", function (e) {
-      if (e.keyCode !== 13 && e.keyCode !== 32) return;
-      var row = rowFromEvent(e);
-      if (!row) return;
-      e.preventDefault();
-      playTrack(+row.getAttribute("data-i"), false);
-    });
-
-    $("prevBtn").addEventListener("click", playPrev);
-    $("nextBtn").addEventListener("click", playNext);
-    playPauseBtn.addEventListener("click", togglePlayPause);
-    onlyRehearsal.addEventListener("change", function () {
-      loadFailures = 0;
-      if (initialSelection) selectInitialTrack();
-    });
-
-    audio.addEventListener("play", function () { playPauseBtn.className = "control-btn play-pause-btn is-playing"; setPlaybackState("playing"); });
-    audio.addEventListener("pause", function () { playPauseBtn.className = "control-btn play-pause-btn"; setPlaybackState("paused"); });
-    audio.addEventListener("playing", function () { loadFailures = 0; });
-    audio.addEventListener("seeked", updatePosition);
-    audio.addEventListener("ended", playAutoNext);
-    audio.addEventListener("error", function () {
-      if (current < 0 || !audio.getAttribute("src")) return;
-      if (playbackRequested && inPlaylist(tracks[current])) loadFailures++;
-      if (playbackRequested && loadFailures < tracks.filter(inPlaylist).length) {
-        playAutoNext();
-        return;
-      }
-      pausePlayback();
-      nowTitle.textContent = "⚠️ No se pudo cargar " + tracks[current].t;
-    });
-    audio.addEventListener("loadedmetadata", updatePosition);
-    audio.addEventListener("loadedmetadata", updateProgress);
-
-    audio.addEventListener("timeupdate", updateProgress);
-
-    progressBar.addEventListener("input", function () {
-      if (!isFinite(audio.duration) || audio.duration <= 0) return;
-      scrubbing = true;
-      audio.currentTime = progressBar.value / 1000 * audio.duration;
-      updateProgress();
-    });
-    progressBar.addEventListener("change", endSeek);
-    progressBar.addEventListener("blur", endSeek);
-    progressBar.addEventListener("pointercancel", endSeek);
-
-    if ("mediaSession" in navigator) {
-      var handlers = {
-        play: function () { if (current < 0) playNext(); else safePlay(); },
-        pause: pausePlayback,
-        previoustrack: playPrev,
-        nexttrack: playNext,
-        seekto: function (d) {
-          if (!audio.duration || !d || !isFinite(d.seekTime)) return;
-          audio.currentTime = Math.max(0, Math.min(d.seekTime, audio.duration));
-          updatePosition();
-        }
-        // sin seekforward/seekbackward a propósito: en iPhone reemplazan
-        // los botones de tema anterior/siguiente por "±10 segundos"
-      };
-      for (var action in handlers) {
-        try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (e) {}
-      }
-    }
-
-    var sharedTrack = new URL(window.location.href).searchParams.get("tema");
-    for (var i = 0; i < tracks.length; i++) {
-      if (trackId(tracks[i]) === sharedTrack) {
-        initialSelection = false;
-        playTrack(i, true, false);
-        break;
-      }
-    }
-    if (current < 0) selectInitialTrack();
+    onlyRehearsal.addEventListener("change", player.filterChanged);
   })();
   </script>
 </body>

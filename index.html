@@ -1,58 +1,12 @@
-<!DOCTYPE html>
-<html>
-
+<!doctype html>
+<html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, user-scalable=no" />
-    <link rel="shortcut icon" href="img/favicon.png">
-
-    <link rel="stylesheet" href="css/topes.css">
-    <link rel="stylesheet" href="css/waitload.css">
-    <script src="js/topes.js"></script>
-    <script src="js/waitload.js"></script>
-
-    <title>Los Topes</title>
-    
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0; url=radio/">
+  <link rel="icon" href="radio/icon-192.png">
+  <title>Radio</title>
 </head>
-
-<body onload="setTimeout(finish, 100);preloadIMG(1); ">
-    <!-- ZONA WAIT LOAD -->  
-    <div id="loadDiv">
-        <div class="gif">
-        </div>
-    </div>
-
-    <!--FIN ZONA WAIT LOAD -->
-
-    <div id="TierraMedia" style="display: none;">
-        <script> 
-            waitLoad("TierraMedia");             
-            preloadIMG(0,1); 
-        </script> 
-        
-        <div class="lordof title1" style="cursor: pointer;" onclick="decirPalabra();">Los Topes</div>
-        <div class="lordof title2">Grabaciones antiguas</div>
-
-        <div id="lista">
-        </div>
-
-        <script>
-            init();
-        </script>
-        <div class="disclaimer">
-            *La percusión se agregó desde recortes de youtube, <br>no encajan, pero suman algo para acompañar este
-            momento de pandemia.<br><br>Tomen los recaudos más extremos que puedan, <br>
-            pronto volveremos, <br> al olvido.
-        </div>
-    </div>
-    <script>
-        function finish() {
-            setTimeout(function () {
-                setFondo(0);
-                waitLoadDone("TierraMedia");
-            }, 100);
-        }
-    </script>
+<body>
+  <a href="radio/">Ir a Radio</a>
 </body>
-
 </html>

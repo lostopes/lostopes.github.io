@@ -1,0 +1,23 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-height));
+  color: var(--paper);
+  text-align: center;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.library-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+.sharing-note { display: block; font-size: .75rem; line-height: 1.45; text-shadow: 0 1px 4px #000; }
+.library-bar { display: flex; align-items: center; margin: 16px 0; gap: 8px; }
+.library-bar::before, .library-bar::after { content: ""; height: 2px; flex: 1; background: #efb85f; border-radius: 100%; }
+.container button { color: #ffda92; padding: 10px 6px; font-size: .9rem; }
+#add { border: 1px solid #ffda9277; border-radius: 32px; padding: 12px 24px; }
+#empty, #notice { font-size: .95rem; line-height: 1.5; max-width: 320px; margin: 14px auto; }
+#notice:empty { display: none; }
+button:disabled { opacity: .45; cursor: default; }
+.track { margin: 8px 0; }
+.track-title { font-size: 1.05rem; }
+.row { display: flex; align-items: center; }
+.row .track { flex: 1; min-width: 0; }
+.row button { font-size: 1.2rem; min-width: 38px; }
+.on-air #library, .on-air .row button, .listening .container { display: none; }
