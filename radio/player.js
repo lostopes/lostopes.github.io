@@ -225,7 +225,7 @@ function mountPlayer(options) {
   window.addEventListener("load", fitHeader); // por si la fuente cambia la altura
 
   header.addEventListener("click", function (e) {
-    if (current < 0 || e.target.closest("button, input, label, dialog")) return;
+    if (current < 0 || e.target.closest("a, button, input, label, dialog")) return;
     scrollToRow(rowEls[current]);
   });
 

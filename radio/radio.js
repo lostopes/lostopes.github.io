@@ -30,6 +30,7 @@ window.Mp3Radio = (function () {
       clearTimeout(timeout);
       clearInterval(timer);
       if (request) request.abort();
+      if (receiving) transfer?.allow(false);
       if (peer) peer.destroy();
       ctx.close();
       ui.exit(message);
@@ -134,6 +135,7 @@ window.Mp3Radio = (function () {
       conn.on("open", () => {
         listeners.add(conn);
         status();
+        if (ui.downloadsAllowed) conn.send({ downloadsAllowed: true });
         sendState(conn, state);
       });
       conn.on("data", msg => {
@@ -224,7 +226,14 @@ window.Mp3Radio = (function () {
     if (!tracks.length && !options.transfer) return;
     container.innerHTML = `
       <span data-modes>
-        <button type="button" data-broadcast>Transmitir</button> · <button type="button" data-listen>Recibir</button>
+        <button type="button" data-broadcast>Transmitir</button>
+        <button type="button" data-allow hidden aria-label="Permitir descargas" aria-pressed="true" title="Permitir descargas">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+            <path d="M3 3l18 18"/>
+          </svg>
+        </button>
+        <button type="button" data-listen>Recibir</button>
       </span>
       <span data-status role="status"></span>
       <button type="button" data-qr hidden>Ver QR</button>
@@ -243,6 +252,9 @@ window.Mp3Radio = (function () {
     const el = name => container.querySelector("[data-" + name + "]");
     const dialog = container.querySelector("dialog");
     const title = dialog.querySelector("strong");
+    const allow = el("allow");
+    allow.hidden = !options.transfer;
+    allow.onclick = () => allow.setAttribute("aria-pressed", allow.getAttribute("aria-pressed") !== "true");
     let session;
 
     function status(text) {
@@ -283,6 +295,7 @@ window.Mp3Radio = (function () {
       status("Conectando…");
       session = startRadio(code, tracks, namespace, {
         id: initial.id ?? 0, pos: initial.pos ?? 0, active: initial.active ?? true,
+        downloadsAllowed: !allow.hidden && allow.getAttribute("aria-pressed") === "true",
         connected(room) {
           el("qr").hidden = false;
           el("qr").onclick = () => showQR(room);
@@ -300,6 +313,7 @@ window.Mp3Radio = (function () {
         exit(message) {
           dialog.close();
           el("modes").hidden = false;
+          allow.setAttribute("aria-pressed", "true");
           el("qr").hidden = el("leave").hidden = el("trim").hidden = true;
           const pos = session.currentTime;
           session = null;

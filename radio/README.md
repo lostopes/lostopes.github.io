@@ -4,6 +4,8 @@ Abrí `/radio/` y elegí **Agregar MP3**. La lista y las copias se guardan en In
 
 Para compartir, elegí **Transmitir** y **Ver QR**. El receptor abre el enlace y toca **Recibir**, o ingresa el código manualmente en su propia página. Cualquier persona con el código puede recibir el archivo actual y el siguiente. El receptor los usa en memoria durante la sesión. Compartí solo música que tengas permiso para distribuir.
 
+Las descargas están habilitadas por defecto. Antes de transmitir, tocá el ícono de descarga para tacharlo y bloquear la descarga durante toda la sala. La opción controla el botón de descarga, y los oyentes reciben igualmente los datos de audio para reproducirlos. Al tocar la flecha se descarga el MP3 actual con su nombre original. Si el navegador ofrece **Compartir**, también podés guardarlo desde el menú del sistema. Para sumarlo a tu lista usá **Agregar MP3**.
+
 En HTTPS o localhost, la primera visita con conexión prepara la aplicación para escuchar sin Internet. Las salas requieren Internet. Si abrís desde `file://` o localhost, el QR dirige a la versión publicada.
 
 `player.js` y `player.css` contienen el reproductor común de Radio y la demo. `library.js` maneja la lista local y `transfer.js` envía fragmentos de MP3 por WebRTC.

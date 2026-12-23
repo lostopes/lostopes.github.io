@@ -21,3 +21,31 @@ button:disabled { opacity: .45; cursor: default; }
 .row .track { flex: 1; min-width: 0; }
 .row button { font-size: 1.2rem; min-width: 38px; }
 .on-air #library, .on-air .row button, .listening .container { display: none; }
+.radio [data-allow] { display: grid; place-items: center; padding: 6px 10px; }
+.radio [data-allow][aria-pressed="true"] path:last-child { display: none; }
+.radio [data-allow][aria-pressed="false"] { color: #ffb092; }
+.now-title:has(a[download]) { position: relative; padding: 8px 40px; height: auto; margin: 2px 0 -8px; }
+.now-title a[download] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  color: #ffda92;
+  text-decoration: none;
+  font-size: 1.4rem;
+}
+.download-hint {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90%, 360px);
+  padding: 10px;
+  text-align: center;
+  background: var(--ink);
+  border-radius: 14px;
+  color: var(--paper);
+  font-size: .85rem;
+}
+.download-hint button { padding: 8px; color: #ffda92; }

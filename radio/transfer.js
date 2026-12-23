@@ -11,7 +11,7 @@ function fileTransfer(tracks, receiving) {
       while (conn.open && queue.pending.length) {
         const id = queue.pending[0];
         const track = tracks[id];
-        conn.send({ file: id, title: track.t, size: track.file.size });
+        conn.send({ file: id, title: track.t, name: track.file.name, size: track.file.size });
         for (let i = 0; i < track.file.size; i += chunkSize) {
           while (conn.open && conn.dataChannel.bufferedAmount > 128 * 1024) {
             await new Promise(resolve => setTimeout(resolve, 15));
@@ -57,21 +57,75 @@ function fileTransfer(tracks, receiving) {
     }
   }
 
+  let allowed = false;
+  let hintTimer;
+  const link = document.createElement("a");
+  const hint = document.createElement("div");
+  hint.className = "download-hint";
+  hint.setAttribute("role", "status");
+  link.textContent = "↓";
+  link.title = "Descargar MP3";
+  link.setAttribute("aria-label", link.title);
+
+  function updateDownload() {
+    clearTimeout(hintTimer);
+    hint.remove();
+    hint.replaceChildren();
+    link.remove();
+    if (link.href) URL.revokeObjectURL(link.href);
+    link.removeAttribute("href");
+    const file = incoming.get(current)?.file;
+    if (!allowed || !file) return;
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    document.getElementById("nowTitle").append(link);
+  }
+
+  link.onclick = () => {
+    const files = [incoming.get(current).file];
+    hint.textContent = "Revisá Descargas. En iPhone, buscá en Archivos.";
+    if (navigator.share && navigator.canShare?.({ files })) {
+      const share = document.createElement("button");
+      share.textContent = "Compartir";
+      share.onclick = async () => {
+        try { await navigator.share({ files }); }
+        catch (error) {
+          if (error.name !== "AbortError") hint.textContent = "Probá abrir la sala en el navegador del teléfono.";
+        }
+      };
+      hint.append(share);
+    }
+    document.getElementById("header").append(hint);
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hint.remove(), 10000);
+  };
+
+  function allow(value) {
+    allowed = value;
+    updateDownload();
+  }
+
   async function load(id) {
     if (!receiving) return new Response(tracks[id].file);
     current = id;
     for (const key of incoming.keys()) if (key !== id && key !== id + 1) incoming.delete(key);
     const item = download(id);
     showTitle(item);
+    updateDownload();
     return new Response(await item.ready);
   }
 
   function receive(msg) {
+    if (typeof msg.downloadsAllowed === "boolean") {
+      allow(msg.downloadsAllowed);
+      return true;
+    }
     if (!Number.isInteger(msg.file)) return false;
     if (msg.file !== current && msg.file !== current + 1) return true;
     const item = download(msg.file);
     if (typeof msg.title === "string" && Number.isSafeInteger(msg.size) && msg.size > 0) {
       item.title = msg.title;
+      item.name = typeof msg.name === "string" && /\.mp3$/i.test(msg.name) ? msg.name : msg.title + ".mp3";
       item.parts = [];
       item.remaining = msg.size;
       if (msg.file === current) showTitle(item);
@@ -79,12 +133,14 @@ function fileTransfer(tracks, receiving) {
       item.parts.push(msg.chunk);
       item.remaining -= msg.chunk.byteLength;
       if (!item.remaining) {
-        item.finish(new Blob(item.parts, { type: "audio/mpeg" }));
+        item.file = new File(item.parts, item.name, { type: "audio/mpeg" });
+        item.finish(item.file);
         item.parts = null;
+        if (msg.file === current) updateDownload();
       }
     }
     return true;
   }
 
-  return { send, receive, load };
+  return { send, receive, load, allow };
 }

@@ -6,6 +6,25 @@
   let tracks = [];
   let wakeLock;
 
+  if (window.isSecureContext && location.protocol !== "file:" &&
+      !matchMedia("(display-mode: standalone)").matches && !navigator.standalone) {
+    const install = $("install");
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+      install.hidden = false;
+      install.onclick = () => alert("En Safari, tocá Compartir → Agregar a pantalla de inicio. Activá «Abrir como app web» si aparece y tocá Agregar.");
+    }
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      install.hidden = false;
+      install.onclick = () => {
+        install.hidden = true;
+        event.prompt();
+      };
+    });
+    window.addEventListener("appinstalled", () => { install.hidden = true; });
+  }
+
   function transaction(action, mode = "readwrite") {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("lists", mode);

@@ -242,8 +242,7 @@ header {
   text-shadow: inherit;
 }
 .radio button:active { background: rgba(193, 138, 77, 0.6); }
-/* font-size 0 esconde el "·" que separa los dos botones */
-.radio [data-modes] { display: flex; gap: 8px; font-size: 0; }
+.radio [data-modes] { display: flex; gap: 8px; }
 .radio [data-broadcast]:before { content: "📡 "; }
 .radio [data-listen]:before { content: "📻 "; }
 /* En sala: luz de "en el aire" */

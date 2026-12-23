@@ -21,6 +21,18 @@
     }
     .rehearsal-filter input { width: 22px; height: 22px; accent-color: var(--rust); }
 
+    .rehearsal-row { display: flex; align-items: center; margin: 18px 0; }
+    .rehearsal-row .track { flex: 1; min-width: 0; margin: 0; }
+    .rehearsal-row a {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      color: #ffda92;
+      border-radius: 50%;
+    }
+    .rehearsal-row a:hover { background: rgba(246, 236, 216, 0.14); }
+
     .rehearsal-stamp {
       display: inline-block;
       margin-left: 6px;
@@ -113,6 +125,8 @@
         .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     }
 
+    function mp3Url(tr) { return BASE + encodeURIComponent(tr.f); }
+
     function render() {
       var html = [];
       for (var s = 0; s < sections.length; s++) {
@@ -133,6 +147,7 @@
           }
           var i = tracks.length;
           tracks.push(tr);
+          if (tr.ensayo) html.push('<div class="rehearsal-row">');
           html.push(
             '<div class="track" data-i="' + i + '" role="button" tabindex="0">' +
               '<div class="track-number">' + (tr.n || '·') + '</div>' +
@@ -145,6 +160,15 @@
               (tr.k ? '<span class="key" title="Acorde inicial → segunda parte">' + esc(tr.k) + '</span>' : '') +
             '</div>'
           );
+          if (tr.ensayo) {
+            html.push(
+              '<a href="' + mp3Url(tr) + '" download="' + esc(tr.f) + '" aria-label="Descargar «' + esc(tr.t) + '» en MP3" title="Descargar MP3">' +
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>' +
+                '</svg>' +
+              '</a></div>'
+            );
+          }
         }
         html.push('</div></section>');
       }
@@ -156,6 +180,10 @@
     }
 
     render();
+    list.addEventListener("click", function (event) {
+      var link = event.target.closest("a[download]");
+      if (link && !confirm("¿" + link.getAttribute("aria-label") + "?")) event.preventDefault();
+    });
     var publicPage = "https://lostopes.github.io/demo-concierto/";
     var local = location.protocol === "file:";
     var loopback = ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) >= 0;
@@ -164,13 +192,13 @@
       subtitle: "<b>Show Regreso</b>Nada ha cambiado en nuestro parque",
       tracks: tracks,
       trackId: trackId,
-      src: function (tr) { return BASE + encodeURIComponent(tr.f); },
+      src: mp3Url,
       inPlaylist: function (tr) { return !onlyRehearsal.checked || tr.ensayo; },
       lock: function (locked) { onlyRehearsal.disabled = locked; },
       namespace: "los-topes",
       pageURL: local || loopback ? publicPage : location.pathname,
       radioTracks: tracks.map(function (tr) {
-        return new URL(BASE + encodeURIComponent(tr.f), local ? publicPage : location.href).href;
+        return new URL(mp3Url(tr), local ? publicPage : location.href).href;
       })
     });
     onlyRehearsal.addEventListener("change", player.filterChanged);
