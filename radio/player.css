@@ -72,13 +72,6 @@ header {
   z-index: 10;
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  transition: transform 0.6s ease;
-}
-/* Lista escondida: el reproductor queda solo, en el centro */
-.calm header {
-  transform: translateY(calc(50vh - 50%));
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .header-content {
@@ -404,5 +397,4 @@ footer a { display: inline-block; padding: 14px; color: var(--paper); font-size:
 @media (prefers-reduced-motion: reduce) {
   .ambient-video { display: none; }
   * { -webkit-animation: none !important; animation: none !important; }
-  header { transition: none; }
 }

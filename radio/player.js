@@ -250,31 +250,34 @@ function mountPlayer(options) {
   function showPlayback(playing) {
     playPauseBtn.classList.toggle("is-playing", playing);
     setPlaybackState(playing ? "playing" : "paused");
-    if (!playing || !isCalm()) calmLater();
+    if (!playing) showList();
+    else if (hideAfterPlay) {
+      hideAfterPlay = false;
+      clearTimeout(calmTimer);
+      calmTimer = setTimeout(function () { document.body.classList.add("calm"); }, 3000);
+    }
     if (!playing) return ambientVideo.pause();
     var p = ambientVideo.play();
     if (p && typeof p.then === "function") p.then(null, function () {});
   }
 
-  // Mientras suena, la lista se esconde a los pocos segundos y el reproductor baja al centro.
-  // Un click o toque fuera del reproductor la vuelve a mostrar, sin elegir tema.
+  // La lista se esconde 3 s después de tocar ▶. Un toque fuera del reproductor la vuelve
+  // a mostrar, sin elegir tema, y queda visible hasta el próximo ▶.
   var calmTimer;
-  function isCalm() { return document.body.classList.contains("calm"); }
-  function calmLater() {
-    document.body.classList.remove("calm");
+  var hideAfterPlay = false;
+  playPauseBtn.addEventListener("click", function () { hideAfterPlay = true; });
+  function showList() {
+    hideAfterPlay = false;
     clearTimeout(calmTimer);
-    if (playPauseBtn.classList.contains("is-playing")) {
-      calmTimer = setTimeout(function () { document.body.classList.add("calm"); }, 3000);
-    }
+    document.body.classList.remove("calm");
   }
-  window.addEventListener("scroll", function () { if (!isCalm()) calmLater(); }, true);
   document.addEventListener("click", function (e) {
     if (header.contains(e.target)) return;
-    if (isCalm()) {
+    if (document.body.classList.contains("calm")) {
       e.stopPropagation();
       e.preventDefault();
     }
-    calmLater();
+    showList();
   }, true);
 
   localAudio.addEventListener("play", function () { if (audio === localAudio) showPlayback(true); });
