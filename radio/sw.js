@@ -1,7 +1,7 @@
 const cacheName = "radio-mp3-v1";
 const shell = [
   "./", "index.html", "player.css", "library.css", "player.js", "library.js", "radio.js", "transfer.js",
-  "vendor/copy/connection.js", "vendor/copy/transfer.js", "vendor/copy/qrcode.js", "vendor/copy/qr.js",
+  "vendor/copy/connection.js", "vendor/copy/transfer.js", "vendor/copy/qrcode.js", "vendor/copy/jsQR.js", "vendor/copy/qr.js",
   "vendor/copy/share.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "topes-fraunces.woff2",
   "tocadiscos.jpg", "tocadiscos.mp4"
 ].map(path => new URL(path, self.location).href);

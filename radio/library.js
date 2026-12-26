@@ -130,7 +130,7 @@
   }
   document.addEventListener("visibilitychange", keepAwake);
 
-  let objectURL;
+  let objectURL, appFile;
   render();
   player = mountPlayer({
     title: "Radio", subtitle: "Tu música · En este dispositivo",
@@ -144,6 +144,7 @@
       return objectURL;
     },
     transfer: receiving => fileTransfer(tracks, receiving),
+    appFile: () => appFile,
     session(active, receiving) {
       document.querySelector(".subtitle").textContent = active
         ? (receiving ? "Escuchando en vivo" : "Transmitiendo en vivo")
@@ -165,6 +166,7 @@
   const saved = CopyShare.files ? Promise.resolve() : navigator.serviceWorker?.ready;
   saved?.then(() => CopyShare.prepare({ name: "radio.html", media: ["topes-fraunces.woff2", "tocadiscos.jpg", "icon-192.png"] }))
     .then(file => {
+      appFile = file;
       $("shareApp").hidden = false;
       $("shareApp").onclick = async () => {
         if (await CopyShare.share(file, "Radio") === "download") {

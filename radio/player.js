@@ -356,6 +356,7 @@ function mountPlayer(options) {
       pageURL: options.pageURL,
       tracks: options.radioTracks,
       transfer: options.transfer,
+      appFile: options.appFile,
       beforeStart: function (code) {
         var initial = { id: current, pos: localAudio.ended ? 0 : localAudio.currentTime, active: !localAudio.paused };
         savedPosition = initial.pos;

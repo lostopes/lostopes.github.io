@@ -1,26 +1,27 @@
 window.Mp3Radio = (function () {
   "use strict";
 
-  // CopyConnection firma la señalización con un secreto compartido. Se deriva del código de
-  // sala para que siga alcanzando con escribir los 6 números: protege lo mismo que el código.
-  async function roomSecret(room) {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(room));
-    return btoa(String.fromCharCode(...new Uint8Array(digest)));
-  }
+  // Subir solo ante cambios incompatibles en los mensajes de Radio. CopyConnection compara
+  // esta versión en el saludo y avisa con onMismatch.
+  const appVersion = 1;
 
   function send(channel, msg) {
     if (channel.readyState === "open") channel.send(JSON.stringify(msg));
   }
 
-  function startRadio(code, tracks, namespace, ui, transfer) {
-    const receiving = !!code;
-    const room = code || String(100000 + Math.floor(Math.random() * 900000));
+  // join: { code, secret } para entrar con el QR o el código, { offer } con dos QR, nada para emitir.
+  function startRadio(join, tracks, namespace, ui, transfer, stun) {
+    const receiving = !!join;
+    const room = receiving ? join.code : String(100000 + Math.floor(Math.random() * 900000));
+    const secret = receiving ? join.secret : CopyConnection.newSecret();
     const ctx = new AudioContext();
     const listeners = new Set();
+    const manuals = new Set();
     const now = () => performance.now();
     let connection, link, state, buffer, source, request, started, offset = 0, trim = 0;
-    let samples = [], closed = false, ready = false;
-    const timeout = setTimeout(() => leave("No se pudo conectar. Revisá el código y la red."), 16000);
+    let samples = [], closed = false, ready = false, online = false;
+    // Solo al entrar a una sala. Con dos QR, el emisor tarda lo que lleve escanear la respuesta.
+    const timeout = join?.code && setTimeout(() => leave("No se pudo conectar. Revisá el código y la red."), 16000);
 
     function leave(message) {
       if (closed) return;
@@ -30,12 +31,14 @@ window.Mp3Radio = (function () {
       if (request) request.abort();
       if (receiving) transfer?.allow(false);
       if (connection) connection.close();
+      for (const pair of manuals) pair.close();
       ctx.close();
       ui.exit(message);
     }
 
     function status() {
-      ui.status(receiving ? "Recibiendo · " + room : "Sala " + room + " · Oyentes " + listeners.size);
+      ui.status(receiving ? "Recibiendo · " + (room || "sin Internet")
+        : "Sala " + room + " · Oyentes " + listeners.size + (online ? "" : " · sin Internet"));
     }
 
     // Todo el grupo usa milisegundos del reloj monotónico del emisor.
@@ -152,6 +155,7 @@ window.Mp3Radio = (function () {
 
     // Oyente: preparar los canales de archivos antes de saludar por el de control.
     function listen(control, pc) {
+      ui.linked();
       link = control;
       if (transfer) pc.ondatachannel = event => transfer.receiveChannel(event.channel);
       control.onmessage = event => {
@@ -189,26 +193,60 @@ window.Mp3Radio = (function () {
       if (Math.abs(error) > 0.018 && position() > state.pos + 1) schedule();
     }, 250);
 
-    // Separar estas salas de las versiones anteriores, que usaban PeerJS completo.
-    const id = namespace + "-copy-" + room;
-    Promise.all([ctx.resume(), roomSecret(id)]).then(([, secret]) => {
+    // El emisor sigue al aire sin señalización: los oyentes pueden entrar con dos QR.
+    function begin() {
+      if (ready) return;
+      clearTimeout(timeout);
+      ready = true;
+      ui.connected(room, secret);
+      command(ui.id, ui.pos, ui.active);
+    }
+
+    function mismatch(info) {
+      clearTimeout(timeout);
+      ui.mismatch(info);
+    }
+
+    const handlers = { appVersion, onChannel: receiving ? listen : accept, onMismatch: mismatch };
+    ctx.resume().then(() => {
       if (closed) return;
+      if (join?.offer) {
+        connection = CopyConnection.manual({ ...handlers, host: false, onError: error => leave(error.message) });
+        return connection.receive(join.offer).then(answer => closed || ui.answer(answer));
+      }
+      // Identificador estable entre versiones: no cambiarlo. Las versiones se comparan en el saludo.
       connection = CopyConnection.connect({
-        room: id, secret, host: !receiving, multiple: true,
+        ...handlers, room: namespace + "-copy-" + room, secret, code: room,
+        host: !receiving, multiple: true, stun,
         onReady() {
-          clearTimeout(timeout);
-          ready = true;
-          ui.connected(room);
-          command(ui.id, ui.pos, ui.active);
+          online = true;
+          begin();
         },
-        onChannel: receiving ? listen : accept,
-        onError: error => leave(error.message)
+        onError(error) {
+          if (receiving) return leave(error.message);
+          online = false;
+          begin();
+          status();
+        }
       });
-    }).catch(() => leave("No se pudo iniciar la radio. Revisá la conexión a Internet."));
+    }).catch(error => leave(error.message));
 
     return {
       receiving,
       leave,
+      get online() { return online; },
+      // Emisor: un intercambio de dos QR por oyente, sin servidores.
+      pair(onError) {
+        const pair = CopyConnection.manual({
+          ...handlers, host: true, onError,
+          onChannel(control, pc) {
+            ui.linked();
+            accept(control, pc);
+          }
+        });
+        manuals.add(pair);
+        return pair;
+      },
       get index() { return state?.id; },
       get duration() { return buffer ? buffer.duration : 0; },
       get paused() { return !state || !state.playing; },
@@ -227,8 +265,10 @@ window.Mp3Radio = (function () {
 
   function mount(container, options) {
     if (!window.AudioContext || !window.RTCPeerConnection) return;
-    const { tracks = [], namespace = "mp3-radio", pageURL = location.href } = options;
+    const { tracks = [], namespace = "mp3-radio", pageURL = location.href, stun = ["stun:stun.l.google.com:19302"] } = options;
     if (!tracks.length && !options.transfer) return;
+    // Leer QR y conectar con dos QR solo donde se cargó el lector (la biblioteca de Radio).
+    const scanner = !!window.jsQR;
     container.innerHTML = `
       <span data-modes>
         <button type="button" data-broadcast>Transmitir</button>
@@ -252,6 +292,7 @@ window.Mp3Radio = (function () {
         <strong></strong>
         <div data-image></div>
         <button type="button" data-join>Recibir</button>
+        <button type="button" data-copy hidden>Copiar código</button>
         <button type="button" data-close>Cerrar</button>
       </dialog>`;
     const el = name => container.querySelector("[data-" + name + "]");
@@ -260,47 +301,179 @@ window.Mp3Radio = (function () {
     const allow = el("allow");
     allow.hidden = !options.transfer;
     allow.onclick = () => allow.setAttribute("aria-pressed", allow.getAttribute("aria-pressed") !== "true");
-    let session;
+    let session, camera;
 
     function status(text) {
       el("status").textContent = text;
       options.resize?.();
     }
 
-    function showQR(room) {
-      const url = new URL(pageURL, location.href);
-      url.searchParams.set("radio", room);
-      title.textContent = "Sala " + room;
-      el("join").hidden = true;
-      const image = el("image");
+    // Un solo diálogo para invitaciones, QR, escaneo y actualizaciones.
+    function show(heading, content, action, onAction, code) {
+      title.textContent = heading;
+      el("image").replaceChildren(content);
+      el("join").hidden = !action;
+      el("join").textContent = action || "";
+      el("join").onclick = onAction;
+      el("copy").hidden = !code;
+      el("copy").onclick = () => navigator.clipboard.writeText(code).catch(() => prompt("Copiá el código", code));
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function qr(text, label, level) {
       try {
         const canvas = document.createElement("canvas");
         canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", "Escaneá para recibir la sala " + room);
-        CopyQR.draw(canvas, url.href, "M");
-        image.replaceChildren(canvas);
+        canvas.setAttribute("aria-label", label);
+        CopyQR.draw(canvas, text, level);
+        return canvas;
       } catch {
-        image.textContent = "Usá el código de la sala para entrar.";
+        return "El código no entra en un QR. Copialo al otro equipo.";
       }
-      dialog.showModal();
     }
 
-    function enter(code) {
+    function stopCamera() {
+      camera?.getTracks().forEach(track => track.stop());
+      camera = null;
+    }
+    dialog.addEventListener("close", stopCamera);
+
+    // Lee un QR con la cámara. Sin cámara se puede pegar el código.
+    async function scan(heading, found) {
+      const video = document.createElement("video");
+      video.muted = video.playsInline = true;
+      show(heading, video, "Escribir código", () => {
+        const text = prompt("Escribí los 6 números de la sala o pegá el código");
+        if (text) {
+          stopCamera();
+          found(text, true);
+        }
+      });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } });
+        if (!dialog.open || !video.isConnected) return stream.getTracks().forEach(track => track.stop());
+        camera = video.srcObject = stream;
+        await video.play();
+      } catch {
+        if (video.isConnected) el("image").replaceChildren("La cámara no está disponible. Podés escribir o pegar el código.");
+        return;
+      }
+      (function tick() {
+        if (camera !== stream) return;
+        const text = video.readyState >= 2 && CopyQR.readQR(video, video.videoWidth, video.videoHeight);
+        if (!text) return setTimeout(tick, 180);
+        stopCamera();
+        found(text, false);
+      })();
+    }
+
+    // Enlace del QR (?radio=código#secreto), código de 6 números u oferta de dos QR (#lm1o.).
+    function invitation(text) {
+      text = text.trim();
+      if (text.includes("#lm1o.")) return { offer: text };
+      if (/^\d{6}$/.test(text)) return { code: text };
+      const link = text.match(/[?&]radio=(\d{6})[^#]*(?:#(.*))?$/);
+      if (link) return { code: link[1], secret: /^[A-Za-z0-9+/]{43}=$/.test(link[2]) ? link[2] : undefined };
+    }
+
+    // Entrar necesita un toque para habilitar el audio.
+    function invite(join) {
+      show(join.offer ? "Escuchar sin Internet" : "Escuchar la sala " + join.code, "", "Recibir", () => {
+        dialog.close();
+        enter(join);
+      });
+    }
+
+    function showQR(room, secret) {
+      const url = new URL(pageURL, location.href);
+      url.searchParams.set("radio", room);
+      url.hash = secret;
+      const content = session.online ? qr(url.href, "Escaneá para recibir la sala " + room, "M")
+        : scanner ? "Sin Internet: sumá cada oyente con dos QR." : "Sin Internet no se pueden sumar oyentes.";
+      show("Sala " + room, content, scanner ? "Conectar sin Internet" : "", pairListener);
+    }
+
+    async function pairListener() {
+      let pair;
+      const failed = error => {
+        pair?.close();
+        show("No se pudo conectar", error.message);
+      };
+      try {
+        pair = session.pair(failed);
+        const offer = await pair.offer();
+        show("1 de 2 · Escaneá este QR", qr(offer, "Código para el oyente"), "Escanear respuesta", () => {
+          scan("2 de 2 · Escaneá la respuesta", answer => {
+            show("Conectando…", "");
+            pair.receive(answer).catch(failed);
+          });
+        }, offer);
+      } catch (error) {
+        failed(error);
+      }
+    }
+
+    // Otra versión de Radio: con permiso de ambos, la copia más nueva pasa radio.html por el mismo canal.
+    // Nunca se abre ni reemplaza nada solo.
+    function mismatch({ newer, dc, pc }) {
+      const heading = "Otra versión de Radio";
+      const file = newer && options.appFile?.();
+      if (!window.CopyTransfer || (newer && !file)) {
+        dc.close();
+        return show(heading, "El otro equipo usa una versión distinta. Actualizá la página o pasá una copia reciente de Radio.");
+      }
+      if (newer) {
+        return show(heading, "El otro equipo usa una versión anterior. ¿Le pasás tu copia de Radio?", "Enviar radio.html", () => {
+          show("Enviando radio.html…", "");
+          CopyTransfer.bind(dc, {
+            file, maxMessageSize: pc.sctp?.maxMessageSize,
+            onDone: () => show("radio.html enviado", "Al abrirlo, el otro equipo puede entrar de nuevo."),
+            onError: () => show("No se pudo enviar radio.html", "")
+          });
+        });
+      }
+      show(heading, "Tu versión es anterior. El otro equipo puede pasarte radio.html.");
+      CopyTransfer.bind(dc, {
+        onOffer({ name, size }, accept) {
+          if (name !== "radio.html") return dc.close();
+          show("Recibir radio.html", Math.round(size / 1024) + " KB. Abrilo solo si confiás en quien lo envía.", "Recibir", () => {
+            const parts = [];
+            show("Recibiendo radio.html…", "");
+            accept({
+              write(bytes) { parts.push(bytes); },
+              close() {
+                const file = new File(parts, name, { type: "text/html" });
+                show("radio.html recibido", "", "Guardar radio.html", () => CopyShare.share(file, "Radio"));
+              }
+            });
+          });
+        },
+        onError() {}
+      });
+    }
+
+    function enter(join) {
       if (session) return;
-      const initial = options.beforeStart?.(code) || {};
+      const initial = options.beforeStart?.(join) || {};
       el("modes").hidden = true;
       el("leave").hidden = false;
-      el("trim").hidden = !code;
+      el("trim").hidden = !join;
       el("delay").textContent = "0 ms";
       status("Conectando…");
-      session = startRadio(code, tracks, namespace, {
+      session = startRadio(join, tracks, namespace, {
         id: initial.id ?? 0, pos: initial.pos ?? 0, active: initial.active ?? true,
         downloadsAllowed: !allow.hidden && allow.getAttribute("aria-pressed") === "true",
-        connected(room) {
+        connected(room, secret) {
           el("qr").hidden = false;
-          el("qr").onclick = () => showQR(room);
+          el("qr").onclick = () => showQR(room, secret);
           options.lock?.(false);
         },
+        answer(code) {
+          show("2 de 2 · Mostrá este QR al emisor", qr(code, "Respuesta para el emisor"), "", null, code);
+        },
+        linked() { dialog.close(); },
+        mismatch,
         status,
         select: options.select,
         playing: options.playing,
@@ -321,17 +494,26 @@ window.Mp3Radio = (function () {
           options.exit?.(pos);
           status(message || "");
         }
-      }, options.transfer?.(!!code));
+      }, options.transfer?.(!!join), stun);
       options.lock?.(true);
       options.start?.(session);
     }
 
-    el("broadcast").onclick = () => enter("");
+    function use(text, direct) {
+      const join = invitation(text);
+      if (!join) return el("image").replaceChildren("Ese código no es de una sala de Radio.");
+      if (!direct) return invite(join);
+      dialog.close();
+      enter(join);
+    }
+
+    el("broadcast").onclick = () => enter();
     el("listen").onclick = () => {
+      if (scanner) return scan("Escaneá el QR del emisor", use);
       const code = prompt("Ingresá los 6 números de la sala")?.trim();
       if (!code) return;
       if (!/^\d{6}$/.test(code)) return status("El código debe tener 6 números.");
-      enter(code);
+      enter({ code });
     };
     el("leave").onclick = () => session.leave();
     el("earlier").onclick = () => { el("delay").textContent = session.adjust(-5) + " ms"; };
@@ -339,17 +521,14 @@ window.Mp3Radio = (function () {
     el("close").onclick = () => dialog.close();
     window.addEventListener("pagehide", () => session?.leave());
 
-    const url = new URL(location.href);
-    const invitation = url.searchParams.get("radio");
-    if (/^\d{6}$/.test(invitation)) {
+    // Invitación al abrir la página desde un QR: enlace de sala u oferta de dos QR.
+    const join = invitation(location.href);
+    if (join) {
+      const url = new URL(location.href);
       url.searchParams.delete("radio");
+      url.hash = "";
       history.replaceState(history.state, "", url);
-      title.textContent = "Escuchar la sala " + invitation;
-      el("join").onclick = () => {
-        dialog.close();
-        enter(invitation);
-      };
-      dialog.showModal();
+      invite(join);
     }
     options.resize?.();
   }
