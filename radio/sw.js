@@ -7,7 +7,8 @@ const shell = [
 ].map(path => new URL(path, self.location).href);
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)));
+  // "reload" saltea la caché HTTP (10 minutos en GitHub Pages) para no mezclar archivos de dos versiones.
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell.map(href => new Request(href, { cache: "reload" })))));
 });
 
 // La app abre siempre desde lo guardado. Al abrirla se pregunta, en segundo plano, si cambió

@@ -2,7 +2,7 @@
 
 Abrí `/radio/` y elegí **Agregar MP3**. La lista y las copias se guardan en IndexedDB en ese navegador. Con **Editar** podés ordenar y quitar canciones. Borrar los datos del sitio borra la biblioteca local. Conservá los originales.
 
-Para compartir, elegí **Transmitir** y **Ver QR**. El receptor escanea el QR con la cámara del teléfono o con **Recibir**, y toca **Recibir** para habilitar el audio. También puede escribir los 6 números de la sala. Sin Internet, en **Ver QR** tocá **Conectar sin Internet**: cada oyente escanea tu QR, te muestra uno de respuesta y vos lo escaneás. Cualquier persona con el código puede recibir el archivo actual y el siguiente. El receptor los usa en memoria durante la sesión. Compartí solo música que tengas permiso para distribuir.
+Para compartir, elegí **Transmitir**: aparece el QR de la sala, y tocando el número de sala se vuelve a mostrar. El receptor escanea el QR con la cámara del teléfono o con **Recibir**, y la página entra sola a la sala. Si el navegador bloquea el sonido, el primer toque en la pantalla lo habilita. También puede escribir los 6 números de la sala. Sin Internet, en el QR tocá **Conectar sin Internet**: cada oyente escanea tu QR, te muestra uno de respuesta y vos lo escaneás. Cualquier persona con el código puede recibir el archivo actual y el siguiente. El receptor los usa en memoria durante la sesión. Compartí solo música que tengas permiso para distribuir.
 
 Las descargas están habilitadas por defecto. Antes de transmitir, tocá el ícono de descarga para tacharlo y bloquear la descarga durante toda la sala. La opción controla el botón de descarga, y los oyentes reciben igualmente los datos de audio para reproducirlos. Al tocar la flecha se descarga el MP3 actual con su nombre original. Si el navegador ofrece **Compartir**, también podés guardarlo desde el menú del sistema. Para sumarlo a tu lista usá **Agregar MP3**.
 
@@ -62,7 +62,7 @@ Copiá `radio.js` y `vendor/copy/` junto a tu página e incluí este bloque. No 
 </script>
 ```
 
-**Transmitir** empieza la lista. **Ver QR** genera en el navegador un enlace a la página con el parámetro `radio` y seis dígitos. El oyente lo abre con cualquier lector QR y toca **Recibir** para habilitar el audio. También puede abrir la misma página y escribir el código en **Recibir**. Para corregir el eco, cada oyente puede adelantar o retrasar el audio en pasos de 5 ms.
+**Transmitir** empieza la lista y muestra un QR con un enlace a la página, el parámetro `radio` con seis dígitos y un secreto en el fragmento. El oyente lo abre con cualquier lector QR y entra solo; si el navegador bloquea el sonido, el primer toque lo habilita. También puede abrir la misma página y escribir el código en **Recibir**. Para corregir el eco, cada oyente puede adelantar o retrasar el audio en pasos de 5 ms.
 
 ## Configuración
 

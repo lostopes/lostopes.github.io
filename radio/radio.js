@@ -13,8 +13,17 @@ window.Mp3Radio = (function () {
   function startRadio(join, tracks, namespace, ui, transfer, stun) {
     const receiving = !!join;
     const room = receiving ? join.code : String(100000 + Math.floor(Math.random() * 900000));
-    const secret = receiving ? join.secret : CopyConnection.newSecret();
+    let secret = join?.secret;
     const ctx = new AudioContext();
+    // Sin un toque previo el navegador puede bloquear el sonido: se conecta igual y cualquier toque lo habilita.
+    const unlock = () => ctx.resume();
+    const gestures = ["click", "touchend", "keydown"];
+    for (const type of gestures) addEventListener(type, unlock, true);
+    ctx.onstatechange = () => {
+      if (closed || ctx.state !== "running") return;
+      if (buffer) status();
+      schedule();
+    };
     const listeners = new Set();
     const manuals = new Set();
     const now = () => performance.now();
@@ -28,6 +37,7 @@ window.Mp3Radio = (function () {
       closed = true;
       clearTimeout(timeout);
       clearInterval(timer);
+      for (const type of gestures) removeEventListener(type, unlock, true);
       if (request) request.abort();
       if (receiving) transfer?.allow(false);
       if (connection) connection.close();
@@ -37,8 +47,8 @@ window.Mp3Radio = (function () {
     }
 
     function status() {
-      ui.status(receiving ? "Recibiendo · " + (room || "sin Internet")
-        : "Sala " + room + " · Oyentes " + listeners.size + (online ? "" : " · sin Internet"));
+      ui.status(receiving ? (ctx.state === "running" ? "Recibiendo · " : "Tocá la pantalla para escuchar · ") + (room || "sin Internet")
+        : "Oyentes " + listeners.size + (online ? "" : " · sin Internet"));
     }
 
     // Todo el grupo usa milisegundos del reloj monotónico del emisor.
@@ -64,7 +74,7 @@ window.Mp3Radio = (function () {
     }
 
     function schedule() {
-      if (!buffer || !state.playing || (receiving && !samples.length)) return;
+      if (!buffer || !state.playing || (receiving && !samples.length) || ctx.state !== "running") return;
       // Si el MP3 llegó tarde, entrar en el compás actual en lugar de empezar de cero.
       const origin = outputTime() + (state.at - now() - offset + trim) / 1000 - state.pos;
       const when = Math.max(ctx.currentTime + 0.06, origin + state.pos);
@@ -208,12 +218,13 @@ window.Mp3Radio = (function () {
     }
 
     const handlers = { appVersion, onChannel: receiving ? listen : accept, onMismatch: mismatch };
-    ctx.resume().then(() => {
+    Promise.resolve().then(() => {
       if (closed) return;
       if (join?.offer) {
         connection = CopyConnection.manual({ ...handlers, host: false, onError: error => leave(error.message) });
         return connection.receive(join.offer).then(answer => closed || ui.answer(answer));
       }
+      if (!receiving) secret = CopyConnection.newSecret();
       // Identificador estable entre versiones: no cambiarlo. Las versiones se comparan en el saludo.
       connection = CopyConnection.connect({
         ...handlers, room: namespace + "-copy-" + room, secret, code: room,
@@ -229,7 +240,8 @@ window.Mp3Radio = (function () {
           status();
         }
       });
-    }).catch(error => leave(error.message));
+    // Un TypeError indica archivos de versiones distintas en la caché del navegador.
+    }).catch(error => leave(error instanceof TypeError ? "No se pudo iniciar la radio. Recargá la página." : error.message));
 
     return {
       receiving,
@@ -281,7 +293,7 @@ window.Mp3Radio = (function () {
         <button type="button" data-listen>Recibir</button>
       </span>
       <span data-status role="status"></span>
-      <button type="button" data-qr hidden>Ver QR</button>
+      <button type="button" data-qr hidden title="Mostrar el QR"></button>
       <button type="button" data-leave hidden>Salir</button>
       <div data-trim hidden>
         <button type="button" data-earlier>Adelantar</button>
@@ -346,7 +358,7 @@ window.Mp3Radio = (function () {
         const text = prompt("Escribí los 6 números de la sala o pegá el código");
         if (text) {
           stopCamera();
-          found(text, true);
+          found(text);
         }
       });
       let stream;
@@ -364,7 +376,7 @@ window.Mp3Radio = (function () {
         const text = video.readyState >= 2 && CopyQR.readQR(video, video.videoWidth, video.videoHeight);
         if (!text) return setTimeout(tick, 180);
         stopCamera();
-        found(text, false);
+        found(text);
       })();
     }
 
@@ -375,14 +387,6 @@ window.Mp3Radio = (function () {
       if (/^\d{6}$/.test(text)) return { code: text };
       const link = text.match(/[?&]radio=(\d{6})[^#]*(?:#(.*))?$/);
       if (link) return { code: link[1], secret: /^[A-Za-z0-9+/]{43}=$/.test(link[2]) ? link[2] : undefined };
-    }
-
-    // Entrar necesita un toque para habilitar el audio.
-    function invite(join) {
-      show(join.offer ? "Escuchar sin Internet" : "Escuchar la sala " + join.code, "", "Recibir", () => {
-        dialog.close();
-        enter(join);
-      });
     }
 
     function showQR(room, secret) {
@@ -465,9 +469,11 @@ window.Mp3Radio = (function () {
         id: initial.id ?? 0, pos: initial.pos ?? 0, active: initial.active ?? true,
         downloadsAllowed: !allow.hidden && allow.getAttribute("aria-pressed") === "true",
         connected(room, secret) {
+          el("qr").textContent = "Sala " + room;
           el("qr").hidden = false;
           el("qr").onclick = () => showQR(room, secret);
           options.lock?.(false);
+          showQR(room, secret);
         },
         answer(code) {
           show("2 de 2 · Mostrá este QR al emisor", qr(code, "Respuesta para el emisor"), "", null, code);
@@ -499,10 +505,9 @@ window.Mp3Radio = (function () {
       options.start?.(session);
     }
 
-    function use(text, direct) {
+    function use(text) {
       const join = invitation(text);
       if (!join) return el("image").replaceChildren("Ese código no es de una sala de Radio.");
-      if (!direct) return invite(join);
       dialog.close();
       enter(join);
     }
@@ -528,7 +533,8 @@ window.Mp3Radio = (function () {
       url.searchParams.delete("radio");
       url.hash = "";
       history.replaceState(history.state, "", url);
-      invite(join);
+      // Después de que la página termine de montar el reproductor.
+      setTimeout(() => enter(join));
     }
     options.resize?.();
   }

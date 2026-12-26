@@ -250,6 +250,7 @@ header {
   box-shadow: 0 0 5px #e8573c;
   vertical-align: 1px;
 }
+.radio [data-qr] { border-color: transparent; text-decoration: underline dotted; text-underline-offset: 3px; }
 .radio [data-trim] { display: flex; flex-basis: 100%; justify-content: center; align-items: center; gap: 10px; }
 .radio [data-trim] button { padding: 6px 10px; border-color: transparent; }
 .radio [data-delay] { min-width: 4em; font-variant-numeric: tabular-nums; }
