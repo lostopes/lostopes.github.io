@@ -136,7 +136,7 @@
     title: "Radio", subtitle: "Tu música · En este dispositivo",
     tracks, namespace: "radio-mp3",
     scrollToRow(row) { row.scrollIntoView({ block: "nearest" }); },
-    pageURL: location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+    pageURL: !location.protocol.startsWith("http") || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
       ? "https://lostopes.github.io/radio/" : location.pathname,
     src(tr) {
       if (objectURL) URL.revokeObjectURL(objectURL);
@@ -154,9 +154,22 @@
       else wakeLock?.release();
     }
   });
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js").catch(() => {
       notice.textContent = "No se pudo preparar el modo sin conexión.";
     });
   }
+
+  // Pasar la app: CopyShare arma radio.html desde la caché o desde la copia autónoma.
+  // Si falta algo el botón no aparece y el QR sigue llevando a GitHub.
+  const saved = CopyShare.files ? Promise.resolve() : navigator.serviceWorker?.ready;
+  saved?.then(() => CopyShare.prepare({ name: "radio.html", media: ["topes-fraunces.woff2", "tocadiscos.jpg", "icon-192.png"] }))
+    .then(file => {
+      $("shareApp").hidden = false;
+      $("shareApp").onclick = async () => {
+        if (await CopyShare.share(file, "Radio") === "download") {
+          notice.textContent = "radio.html quedó en Descargas. Pasalo como cualquier archivo.";
+        }
+      };
+    }, () => {});
 })();

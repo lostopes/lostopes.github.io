@@ -263,7 +263,7 @@ header {
   text-align: center;
 }
 .radio dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
-.radio dialog img { display: block; max-width: 70vw; margin: 12px auto; }
+.radio dialog canvas { display: block; max-width: 70vw; margin: 12px auto; }
 .radio dialog strong { display: block; margin-bottom: 8px; font-size: 1.1rem; }
 .controls button:disabled { opacity: 0.5; cursor: default; }
 

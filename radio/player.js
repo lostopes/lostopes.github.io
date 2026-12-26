@@ -1,10 +1,12 @@
-const playerAssets = new URL(".", document.currentScript.src);
+const playerAssets = new URL(".", document.currentScript.src || location.href);
+// En el radio.html autónomo (CopyShare) las imágenes viajan dentro del propio archivo.
+const playerAsset = name => window.CopyShare?.files?.[name] || playerAssets + name;
 
 function mountPlayer(options) {
   "use strict";
   document.body.insertAdjacentHTML("afterbegin", `
-    <video class="ambient-video" id="ambientVideo" muted loop playsinline preload="auto" poster="${playerAssets}tocadiscos.jpg" aria-hidden="true" tabindex="-1">
-      <source src="${playerAssets}tocadiscos.mp4" type="video/mp4">
+    <video class="ambient-video" id="ambientVideo" muted loop playsinline preload="auto" poster="${playerAsset("tocadiscos.jpg")}" aria-hidden="true" tabindex="-1">
+      <source src="${playerAsset("tocadiscos.mp4")}" type="video/mp4">
     </video>
     <header id="header">
       <div class="header-content">

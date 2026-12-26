@@ -1,17 +1,15 @@
 window.Mp3Radio = (function () {
   "use strict";
 
-  function loadScript(name, path, hash) {
-    if (window[name]) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/" + path;
-      script.integrity = "sha384-" + hash;
-      script.crossOrigin = "anonymous";
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
+  // CopyConnection firma la señalización con un secreto compartido. Se deriva del código de
+  // sala para que siga alcanzando con escribir los 6 números: protege lo mismo que el código.
+  async function roomSecret(room) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(room));
+    return btoa(String.fromCharCode(...new Uint8Array(digest)));
+  }
+
+  function send(channel, msg) {
+    if (channel.readyState === "open") channel.send(JSON.stringify(msg));
   }
 
   function startRadio(code, tracks, namespace, ui, transfer) {
@@ -20,7 +18,7 @@ window.Mp3Radio = (function () {
     const ctx = new AudioContext();
     const listeners = new Set();
     const now = () => performance.now();
-    let peer, link, state, buffer, source, request, started, offset = 0, trim = 0;
+    let connection, link, state, buffer, source, request, started, offset = 0, trim = 0;
     let samples = [], closed = false, ready = false;
     const timeout = setTimeout(() => leave("No se pudo conectar. Revisá el código y la red."), 16000);
 
@@ -31,7 +29,7 @@ window.Mp3Radio = (function () {
       clearInterval(timer);
       if (request) request.abort();
       if (receiving) transfer?.allow(false);
-      if (peer) peer.destroy();
+      if (connection) connection.close();
       ctx.close();
       ui.exit(message);
     }
@@ -125,26 +123,42 @@ window.Mp3Radio = (function () {
       apply(next);
     }
 
-    function sendState(conn, next) {
-      conn.send(next);
-      transfer?.send(conn, next.id);
+    function sendState(listener, next) {
+      send(listener.control, next);
+      transfer?.send(listener, next.id);
     }
 
-    function accept(conn) {
-      if (receiving) return conn.close();
-      conn.on("open", () => {
-        listeners.add(conn);
-        status();
-        if (ui.downloadsAllowed) conn.send({ downloadsAllowed: true });
-        sendState(conn, state);
-      });
-      conn.on("data", msg => {
-        if (Number.isFinite(msg)) conn.send({ ping: msg, clock: now() });
-      });
-      conn.on("close", () => {
-        listeners.delete(conn);
+    // Emisor: un canal de control JSON por oyente; los MP3 van por canales aparte (transfer.js).
+    function accept(control, pc) {
+      const listener = { control, pc };
+      control.onmessage = event => {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+        if (!Number.isFinite(msg)) return;
+        // El primer mensaje avisa que el oyente ya espera los canales de archivos.
+        if (!listeners.has(listener)) {
+          listeners.add(listener);
+          status();
+          if (ui.downloadsAllowed) send(control, { downloadsAllowed: true });
+          sendState(listener, state);
+        }
+        send(control, { ping: msg, clock: now() });
+      };
+      control.addEventListener("close", () => {
+        listeners.delete(listener);
         if (!closed) status();
       });
+    }
+
+    // Oyente: preparar los canales de archivos antes de saludar por el de control.
+    function listen(control, pc) {
+      link = control;
+      if (transfer) pc.ondatachannel = event => transfer.receiveChannel(event.channel);
+      control.onmessage = event => {
+        try { receive(JSON.parse(event.data)); } catch {}
+      };
+      control.addEventListener("close", () => leave("Terminó la transmisión."));
+      send(control, now());
     }
 
     function receive(msg) {
@@ -167,7 +181,7 @@ window.Mp3Radio = (function () {
 
     let ticks = 0;
     const timer = setInterval(() => {
-      if (link && link.open && (samples.length < 5 || ticks % 8 === 0)) link.send(now());
+      if (link && (samples.length < 5 || ticks % 8 === 0)) send(link, now());
       ui.progress?.();
       // Corregir la deriva acumulada entre el reloj de audio y el de la sala.
       if (++ticks % 8 || !source || ctx.state !== "running") return;
@@ -175,29 +189,20 @@ window.Mp3Radio = (function () {
       if (Math.abs(error) > 0.018 && position() > state.pos + 1) schedule();
     }, 250);
 
-    const library = loadScript("Peer", "peerjs@1.5.5/dist/peerjs.min.js",
-      "x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu");
-    Promise.all([ctx.resume(), library]).then(() => {
+    // Separar estas salas de las versiones anteriores, que usaban PeerJS completo.
+    const id = namespace + "-copy-" + room;
+    Promise.all([ctx.resume(), roomSecret(id)]).then(([, secret]) => {
       if (closed) return;
-      // Separar estas salas de las versiones anteriores que admitían TURN.
-      const id = namespace + "-direct-" + room;
-      peer = new Peer(receiving ? undefined : id, {
-        config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }
-      });
-      peer.on("error", () => leave("No se pudo conectar a la radio. Revisá la sala y la red."));
-      peer.on("connection", accept);
-      peer.on("open", () => {
-        if (receiving) {
-          link = peer.connect(id, { reliable: true, serialization: transfer ? "binary" : "json" });
-          link.on("open", () => link.send(now()));
-          link.on("data", receive);
-          link.on("close", () => leave("Terminó la transmisión."));
-        } else {
+      connection = CopyConnection.connect({
+        room: id, secret, host: !receiving, multiple: true,
+        onReady() {
           clearTimeout(timeout);
           ready = true;
           ui.connected(room);
           command(ui.id, ui.pos, ui.active);
-        }
+        },
+        onChannel: receiving ? listen : accept,
+        onError: error => leave(error.message)
       });
     }).catch(() => leave("No se pudo iniciar la radio. Revisá la conexión a Internet."));
 
@@ -262,27 +267,22 @@ window.Mp3Radio = (function () {
       options.resize?.();
     }
 
-    async function showQR(room) {
+    function showQR(room) {
       const url = new URL(pageURL, location.href);
       url.searchParams.set("radio", room);
       title.textContent = "Sala " + room;
       el("join").hidden = true;
       const image = el("image");
-      image.textContent = "Generando QR…";
-      dialog.showModal();
       try {
-        await loadScript("qrcode", "qrcode-generator@1.4.4/qrcode.js",
-          "8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k");
-        const qr = window.qrcode(0, "M");
-        qr.addData(url.href);
-        qr.make();
-        const img = new Image();
-        img.alt = "Escaneá para recibir la sala " + room;
-        img.src = qr.createDataURL(6);
-        image.replaceChildren(img);
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", "Escaneá para recibir la sala " + room);
+        CopyQR.draw(canvas, url.href, "M");
+        image.replaceChildren(canvas);
       } catch {
         image.textContent = "Usá el código de la sala para entrar.";
       }
+      dialog.showModal();
     }
 
     function enter(code) {

@@ -1,44 +1,41 @@
-// Un canal ordenado por oyente. Solo se envían el tema actual y el siguiente.
+// Solo se envían el tema actual y el siguiente, un MP3 por canal con CopyTransfer.
 function fileTransfer(tracks, receiving) {
   const queues = new WeakMap();
   const incoming = new Map();
   let current = -1;
-  const chunkSize = 12 * 1024;
 
-  async function pump(conn, queue) {
-    queue.busy = true;
-    try {
-      while (conn.open && queue.pending.length) {
-        const id = queue.pending[0];
-        const track = tracks[id];
-        conn.send({ file: id, title: track.t, name: track.file.name, size: track.file.size });
-        for (let i = 0; i < track.file.size; i += chunkSize) {
-          while (conn.open && conn.dataChannel.bufferedAmount > 128 * 1024) {
-            await new Promise(resolve => setTimeout(resolve, 15));
-          }
-          const chunk = await track.file.slice(i, i + chunkSize).arrayBuffer();
-          if (!conn.open || queue.pending[0] !== id) break;
-          conn.send({ file: id, chunk });
-        }
-        if (queue.pending[0] === id) {
-          queue.pending.shift();
-          queue.sent.add(id);
-        }
-      }
-    } catch {
-      conn.close();
-    } finally {
-      queue.busy = false;
+  function send(listener, id) {
+    if (!queues.has(listener)) queues.set(listener, { sent: new Set(), wanted: [] });
+    const queue = queues.get(listener);
+    queue.wanted = tracks[id + 1] ? [id, id + 1] : [id];
+    for (const sent of queue.sent) if (!queue.wanted.includes(sent)) queue.sent.delete(sent);
+    // Cancelar el envío en curso si ya no es el tema actual ni el siguiente.
+    if (queue.channel && !queue.wanted.includes(queue.id)) {
+      const channel = queue.channel;
+      queue.channel = null;
+      channel.close();
     }
+    pump(listener, queue);
   }
 
-  function send(conn, id) {
-    if (!queues.has(conn)) queues.set(conn, { sent: new Set(), pending: [] });
-    const queue = queues.get(conn);
-    const wanted = tracks[id + 1] ? [id, id + 1] : [id];
-    for (const sent of queue.sent) if (!wanted.includes(sent)) queue.sent.delete(sent);
-    queue.pending = wanted.filter(i => !queue.sent.has(i));
-    if (!queue.busy) pump(conn, queue);
+  function pump(listener, queue) {
+    const id = queue.wanted.find(i => !queue.sent.has(i));
+    if (queue.channel || id === undefined || listener.pc.connectionState !== "connected") return;
+    const channel = listener.pc.createDataChannel("track");
+    const finish = sent => {
+      if (queue.channel !== channel) return;
+      queue.channel = null;
+      if (!sent) return;
+      queue.sent.add(id);
+      pump(listener, queue);
+    };
+    queue.channel = channel;
+    queue.id = id;
+    CopyTransfer.bind(channel, {
+      file: tracks[id].file, meta: { id, title: tracks[id].t },
+      maxMessageSize: listener.pc.sctp && listener.pc.sctp.maxMessageSize,
+      onDone: () => finish(true), onError: () => finish(false)
+    });
   }
 
   function download(id) {
@@ -116,31 +113,35 @@ function fileTransfer(tracks, receiving) {
   }
 
   function receive(msg) {
-    if (typeof msg.downloadsAllowed === "boolean") {
-      allow(msg.downloadsAllowed);
-      return true;
-    }
-    if (!Number.isInteger(msg.file)) return false;
-    if (msg.file !== current && msg.file !== current + 1) return true;
-    const item = download(msg.file);
-    if (typeof msg.title === "string" && Number.isSafeInteger(msg.size) && msg.size > 0) {
-      item.title = msg.title;
-      item.name = typeof msg.name === "string" && /\.mp3$/i.test(msg.name) ? msg.name : msg.title + ".mp3";
-      item.parts = [];
-      item.remaining = msg.size;
-      if (msg.file === current) showTitle(item);
-    } else if (item.parts && msg.chunk instanceof ArrayBuffer && msg.chunk.byteLength <= item.remaining) {
-      item.parts.push(msg.chunk);
-      item.remaining -= msg.chunk.byteLength;
-      if (!item.remaining) {
-        item.file = new File(item.parts, item.name, { type: "audio/mpeg" });
-        item.finish(item.file);
-        item.parts = null;
-        if (msg.file === current) updateDownload();
-      }
-    }
+    if (typeof msg.downloadsAllowed !== "boolean") return false;
+    allow(msg.downloadsAllowed);
     return true;
   }
 
-  return { send, receive, load, allow };
+  // Los canales no guardan orden entre sí: la oferta puede llegar antes que el cambio de tema,
+  // por eso se acepta todo lo que manda el emisor y load() descarta lo que sobra.
+  function receiveChannel(channel) {
+    CopyTransfer.bind(channel, {
+      onOffer({ name, size, meta }, accept) {
+        const id = meta && meta.id;
+        if (!Number.isInteger(id) || id < 0 || !size || download(id).file) return channel.close();
+        const item = download(id);
+        item.title = typeof meta.title === "string" ? meta.title : name;
+        item.name = /\.mp3$/i.test(name) ? name : item.title + ".mp3";
+        if (id === current) showTitle(item);
+        const parts = [];
+        accept({
+          write(bytes) { parts.push(bytes); },
+          close() {
+            item.file = new File(parts, item.name, { type: "audio/mpeg" });
+            item.finish(item.file);
+            if (id === current) updateDownload();
+          }
+        });
+      },
+      onError() {}
+    });
+  }
+
+  return { send, receive, receiveChannel, load, allow };
 }
